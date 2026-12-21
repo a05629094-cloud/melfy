@@ -1,5 +1,5 @@
 /* ملفي — service worker (offline first + استقبال المشاركة) */
-const CACHE = 'melfy-v2';
+const CACHE = 'melfy-v3';
 const SHARE_CACHE = 'melfy-share-v1';
 const ASSETS = [
   './',
