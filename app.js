@@ -13,7 +13,10 @@
     webBlocks: null,
     lastPdf: null,
     lastName: '',
-    opts: { size: 'a4', orient: 'p', margin: '1', quality: 'high', fill: 'contain' }
+    origPdf: null,
+    origName: '',
+    compLevel: 'bal',
+    opts: { size: 'a4', orient: 'p', margin: '1', quality: 'high', fill: 'contain', stamp: { enabled: false, name: '' } }
   };
 
   const IMG_EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic', 'heif'];
@@ -61,6 +64,22 @@
       updateOrientVisibility();
     });
   });
+
+  (function wireStamp() {
+    const seg = document.getElementById('segStamp');
+    const nameEl = document.getElementById('stampName');
+    if (!seg || !nameEl) return;
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b || !b.dataset.v) return;
+      const on = b.dataset.v === 'on';
+      state.opts.stamp.enabled = on;
+      Array.from(seg.querySelectorAll('button')).forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.v === 'on') === on)));
+      nameEl.hidden = !on;
+      if (on) nameEl.focus();
+    });
+    nameEl.addEventListener('input', () => { state.opts.stamp.name = nameEl.value.trim(); });
+  })();
 
   function updateOrientVisibility() {
     $('segOrient').closest('div').style.visibility = state.opts.size === 'fit' ? 'hidden' : '';
@@ -117,6 +136,13 @@
       num.textContent = String(i + 1);
       d.appendChild(num);
 
+      if (f.__scanned) {
+        const b = document.createElement('span');
+        b.className = 'scan-badge';
+        b.textContent = 'ممسوح';
+        d.appendChild(b);
+      }
+
       const rm = document.createElement('button');
       rm.className = 'rm';
       rm.type = 'button';
@@ -150,6 +176,57 @@
   }
 
   $('clearImgs').addEventListener('click', () => { state.files = []; renderThumbs(); renderChips(); updateSettingsVisibility(); });
+
+  /* ---------- مسح بالكاميرا ---------- */
+  const camInput = $('camInput');
+  $('camBtn').addEventListener('click', () => camInput.click());
+  camInput.addEventListener('change', async () => {
+    const list = Array.from(camInput.files || []);
+    camInput.value = '';
+    if (!list.length) return;
+    hideNotes();
+    const prog = $('scanProg'), bar = $('scanBar'), txt = $('scanText');
+    prog.classList.add('show');
+    for (let i = 0; i < list.length; i++) {
+      txt.textContent = 'بنظّف الصورة… ' + (i + 1) + ' من ' + list.length;
+      bar.style.width = Math.round(((i + 1) / list.length) * 100) + '%';
+      try {
+        const r = await SPDF.scanPhoto(list[i]);
+        state.files.push(r.file);
+      } catch (e) {
+        state.files.push(list[i]);
+        note('imgNote', 'صورة واحدة معرفتش أنضّفها — ضفتها زي ما هي.', 'warn');
+      }
+    }
+    prog.classList.remove('show');
+    renderThumbs();
+    renderChips();
+    updateSettingsVisibility();
+  });
+
+  $('cleanBtn').addEventListener('click', async () => {
+    if (!state.files.length) { note('imgNote', 'مفيش صور. اختار صور أو امسح ورقة بالكاميرا الأول.', 'err'); return; }
+    const prog = $('scanProg'), bar = $('scanBar'), txt = $('scanText');
+    const btn = $('cleanBtn');
+    btn.disabled = true;
+    prog.classList.add('show');
+    let done = 0;
+    for (let i = 0; i < state.files.length; i++) {
+      const f = state.files[i];
+      if (f.__scanned) { done++; continue; }
+      txt.textContent = 'بنظّف الصور… ' + (done + 1) + ' من ' + state.files.length;
+      bar.style.width = Math.round(((done + 1) / state.files.length) * 100) + '%';
+      try {
+        const r = await SPDF.scanPhoto(f);
+        state.files[i] = r.file;
+      } catch (e) { /* نسيبها زي ما هي */ }
+      done++;
+    }
+    prog.classList.remove('show');
+    btn.disabled = false;
+    renderThumbs();
+    note('imgNote', 'تم تنظيف ' + state.files.length + ' صورة: الورق بقى أبيض والميل اتعدّل.', 'warn');
+  });
 
   /* ---------- اختيار أي ملف ---------- */
   const fileInput = $('fileInput');
@@ -421,6 +498,12 @@
       const name = 'melfy-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.pdf';
       state.lastPdf = blob;
       state.lastName = name;
+      state.origPdf = blob;
+      state.origName = name;
+      const cmpResEl = $('cmpRes');
+      if (cmpResEl) { cmpResEl.className = 'cmp-res'; cmpResEl.innerHTML = ''; }
+      const cnoteEl = $('cnote');
+      if (cnoteEl) { cnoteEl.className = 'note warn'; cnoteEl.textContent = ''; }
 
       $('resultName').textContent = name;
       $('resultMeta').textContent = pageCount + ' صفحة · ' + SPDF.fmtSize(blob.size);
@@ -443,6 +526,113 @@
     $('barFill').style.width = Math.round(p * 100) + '%';
     if (text) $('progressText').textContent = text;
   }
+
+  /* ---------- تصغير حجم الملف ---------- */
+  const COMP_PRESET = {
+    bal: { dpi: 130, q: 0.7 },
+    max: { dpi: 96, q: 0.5 },
+    hi: { dpi: 170, q: 0.82 }
+  };
+
+  async function compressPdfBytes(bytes, level, onProgress) {
+    const cfg = COMP_PRESET[level] || COMP_PRESET.bal;
+    if (!window.pdfjsLib) throw new Error('مكتبة قراءة PDF مش محمّلة. افتح التطبيق تاني.');
+    try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = './pdf.worker.min.js'; } catch (e) {}
+    const doc = await window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+    const out = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const base = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: cfg.dpi / 72 });
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(vp.width);
+      cv.height = Math.round(vp.height);
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', cfg.q));
+      const jpeg = new Uint8Array(await blob.arrayBuffer());
+      out.push({ w: base.width, h: base.height, jpeg, iw: cv.width, ih: cv.height, dw: base.width, dh: base.height, dx: 0, dy: 0 });
+      try { page.cleanup(); } catch (e) {}
+      if (onProgress) onProgress(i / doc.numPages);
+    }
+    return { bytes: SPDF.buildPdf(out), pages: out.length };
+  }
+
+  (function wireCompress() {
+    const seg = document.getElementById('segComp');
+    if (seg) {
+      seg.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b || !b.dataset.v) return;
+        state.compLevel = b.dataset.v;
+        Array.from(seg.querySelectorAll('button')).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === state.compLevel)));
+      });
+    }
+    const btn = document.getElementById('compressBtn');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      if (btn.disabled || !state.origPdf) return;
+      const res = document.getElementById('cmpRes');
+      const note = document.getElementById('cnote');
+      const prog = document.getElementById('cprogress');
+      const bar = document.getElementById('cbar');
+      const ptxt = document.getElementById('cprogressText');
+      note.className = 'note warn'; note.textContent = '';
+      res.className = 'cmp-res'; res.innerHTML = '';
+      btn.disabled = true;
+      const oldText = btn.textContent;
+      btn.textContent = 'بضغط…';
+      prog.classList.add('show');
+      bar.style.width = '0%';
+      ptxt.textContent = 'بضغط الملف…';
+      try {
+        const before = state.origPdf.size;
+        const r = await compressPdfBytes(new Uint8Array(await state.origPdf.arrayBuffer()), state.compLevel, (p) => {
+          bar.style.width = Math.round(p * 100) + '%';
+          ptxt.textContent = 'بضغط الملف… ' + Math.round(p * 100) + '%';
+        });
+        prog.classList.remove('show');
+        const after = r.bytes.length;
+        if (after >= before) {
+          note.className = 'note show warn';
+          note.textContent = 'الملف ده مش بيقبل ضغط أكتر — ' + SPDF.fmtSize(before) + ' هو أصغر حجم ليه بالجودة دي. جرّب «أقصى ضغط».';
+        } else {
+          const saved = Math.round((1 - after / before) * 100);
+          const blob = new Blob([r.bytes], { type: 'application/pdf' });
+          state.lastPdf = blob;
+          state.lastName = state.origName.replace(/\.pdf$/i, '') + '-مضغوط.pdf';
+          $('resultName').textContent = state.lastName;
+          $('resultMeta').textContent = r.pages + ' صفحة · ' + SPDF.fmtSize(after);
+          res.className = 'cmp-res show';
+          res.innerHTML = '';
+          const line = document.createElement('div');
+          line.innerHTML = 'كان <b>' + SPDF.fmtSize(before) + '</b> → بقى <b>' + SPDF.fmtSize(after) + '</b> — وفّرت <b>' + saved + '%</b>';
+          const back = document.createElement('button');
+          back.type = 'button';
+          back.textContent = 'رجّع الملف الأصلي';
+          back.onclick = () => {
+            state.lastPdf = state.origPdf;
+            state.lastName = state.origName;
+            $('resultName').textContent = state.origName;
+            $('resultMeta').textContent = SPDF.fmtSize(state.origPdf.size);
+            res.className = 'cmp-res';
+            res.innerHTML = '';
+          };
+          res.appendChild(line);
+          res.appendChild(back);
+        }
+      } catch (err) {
+        prog.classList.remove('show');
+        note.className = 'note show err';
+        note.textContent = err.message || 'مش قادر أضغط الملف ده.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    });
+  })();
 
   /* ---------- التنزيل والمشاركة ---------- */
   $('downloadBtn').addEventListener('click', () => {
