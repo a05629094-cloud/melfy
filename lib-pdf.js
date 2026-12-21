@@ -158,6 +158,26 @@
 
   SPDF.marginPt = function (m) { return m === '0' ? 0 : m === '2' ? 36 : 18; };
 
+  /* ---------- طابع الاسم وأرقام الصفحات ---------- */
+  SPDF.drawFooter = function (ctx, pw, ph, idx, total, name) {
+    const y = ph - 12;
+    ctx.save();
+    ctx.fillStyle = '#5B6B63';
+    ctx.font = '400 9pt Cairo, system-ui, sans-serif';
+    ctx.textBaseline = 'alphabetic';
+    const num = idx + ' / ' + total;
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
+    ctx.fillText(num, 40, y);
+    if (name) {
+      const rtl = /[\u0600-\u06FF]/.test(name);
+      ctx.direction = rtl ? 'rtl' : 'ltr';
+      ctx.textAlign = rtl ? 'right' : 'left';
+      ctx.fillText(name, rtl ? pw - 40 : 110, y);
+    }
+    ctx.restore();
+  };
+
   /* ---------- صور → صفحات ---------- */
   SPDF.imagesToPages = async function (items, opts, onProgress) {
     const pages = [];
@@ -201,7 +221,27 @@
         dx = (pw - dw) / 2; dy = (ph - dh) / 2;
       }
 
-      pages.push({ w: pw, h: ph, jpeg: bytes, iw, ih, dw, dh, dx, dy });
+      const stampOn = opts.stamp && opts.stamp.enabled;
+      if (stampOn) {
+        // نرسم الصورة والطابع على صفحة كاملة
+        const S2 = 2;
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(pw * S2);
+        cv.height = Math.round(ph * S2);
+        const c2 = cv.getContext('2d');
+        c2.fillStyle = '#FFFFFF';
+        c2.fillRect(0, 0, cv.width, cv.height);
+        c2.scale(S2, S2);
+        const lb = await SPDF.loadBitmap(file);
+        c2.imageSmoothingQuality = 'high';
+        c2.drawImage(lb.bmp, dx, dy, dw, dh);
+        if (lb.bmp.close) { try { lb.bmp.close(); } catch (e) {} }
+        SPDF.drawFooter(c2, pw, ph, i + 1, items.length, opts.stamp.name || '');
+        const jb = await SPDF.blobToJpeg(cv, opts.quality === 'orig' ? 0.92 : (q.q || 0.85));
+        pages.push({ w: pw, h: ph, jpeg: jb, iw: cv.width, ih: cv.height, dw: pw, dh: ph, dx: 0, dy: 0 });
+      } else {
+        pages.push({ w: pw, h: ph, jpeg: bytes, iw, ih, dw, dh, dx, dy });
+      }
       if (onProgress) onProgress((i + 1) / items.length);
     }
     return pages;
