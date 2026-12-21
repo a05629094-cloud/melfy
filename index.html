@@ -10,6 +10,19 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="stylesheet" href="./style.css?v=2">
+<style>
+.cmp { margin-top: 13px; border-top: 1px solid var(--line); padding-top: 12px; }
+.cmp-title { font-size: 14px; font-weight: 800; margin-bottom: 3px; }
+.cmp-hint { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0 0 9px; }
+.cmp .seg { margin-bottom: 0; }
+.cmp-res { display: none; margin-top: 10px; background: var(--green-soft); border: 1px solid var(--green-line); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; color: var(--green); font-weight: 700; line-height: 1.6; }
+.cmp-res.show { display: block; }
+.cmp-res b { font-weight: 800; }
+.cmp-res button { border: 0; background: transparent; color: var(--danger); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 0 0; text-decoration: underline; }
+.cam-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.cam-row .btn-ghost { font-size: 13px; padding: 10px 6px; }
+.thumb .scan-badge { position: absolute; bottom: 4px; inset-inline-start: 4px; background: rgba(30,75,61,.86); color: #fff; font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 999px; }
+</style>
 </head>
 <body>
 
@@ -64,6 +77,15 @@
     <div class="drop-s">JPG · PNG · WEBP — كام صورة مع بعض</div>
   </div>
   <input type="file" id="imgInput" accept="image/*" multiple class="sr">
+  <div class="cam-row">
+    <button class="btn-ghost" id="camBtn" type="button">📷 امسح بالكاميرا</button>
+    <button class="btn-ghost" id="cleanBtn" type="button">✨ نظّف الصور</button>
+  </div>
+  <input type="file" id="camInput" accept="image/*" capture="environment" class="sr">
+  <div class="progress" id="scanProg">
+    <div class="bar"><i id="scanBar"></i></div>
+    <div class="progress-t" id="scanText">بنظّف الصور…</div>
+  </div>
   <div class="thumbs" id="thumbs"></div>
   <div class="thumb-row" id="thumbRow" hidden>
     <span id="thumbCount">0 صورة</span>
@@ -136,6 +158,15 @@
       </div>
     </div>
 
+    <div id="stampRow">
+      <label class="fld">اسم وأرقام صفحات (اختياري)</label>
+      <div class="seg c2" id="segStamp">
+        <button data-v="off" aria-pressed="true">مقفول</button>
+        <button data-v="on" aria-pressed="false">مفعّل</button>
+      </div>
+      <input type="text" id="stampName" placeholder="اكتب الاسم اللي يظهر على كل صفحة" style="margin-top:8px" hidden>
+    </div>
+
     <div id="fillRow">
       <label class="fld">الصورة على الصفحة</label>
       <div class="seg c2" id="segFill" data-key="fill">
@@ -168,6 +199,22 @@
     <button class="btn-main" id="downloadBtn">حمّل الملف</button>
     <button class="btn-ghost" id="shareBtn">شارك</button>
   </div>
+  <div class="cmp" id="cmpBox">
+    <div class="cmp-title">تصغير حجم الملف</div>
+    <p class="cmp-hint">بيصغّر الملف عشان يتبعت على واتساب أو يترفع على Google Classroom. الصفحات بتتعاد كصور، فالنص مش هيفضل قابل للتحديد.</p>
+    <div class="seg c3" id="segComp">
+      <button data-v="bal" aria-pressed="true">متوازن</button>
+      <button data-v="max" aria-pressed="false">أقصى ضغط</button>
+      <button data-v="hi" aria-pressed="false">جودة أعلى</button>
+    </div>
+    <button class="btn-ghost" id="compressBtn" style="width:100%;margin-top:8px">اضغط الملف</button>
+    <div class="progress" id="cprogress">
+      <div class="bar"><i id="cbar"></i></div>
+      <div class="progress-t" id="cprogressText">بضغط الملف…</div>
+    </div>
+    <div class="cmp-res" id="cmpRes"></div>
+    <div class="note warn" id="cnote"></div>
+  </div>
 </section>
 
 <footer class="app-foot">
@@ -183,6 +230,7 @@
 <script src="./lib-text.js?v=2"></script>
 <script src="./lib-web.js?v=2"></script>
 <script src="./lib-pdfedit.js?v=1"></script>
-<script src="./app.js?v=2"></script>
+<script src="./lib-scan.js?v=1"></script>
+<script src="./app.js?v=5"></script>
 </body>
 </html>
