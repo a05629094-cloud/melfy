@@ -206,7 +206,8 @@
         const enc = await SPDF.encodeJpeg(bmp, w, h, q.max, q.q);
         bytes = enc.bytes; iw = enc.w; ih = enc.h;
       }
-      if (bmp.close) { try { bmp.close(); } catch (e) {} }
+      const stamping = opts.stamp && opts.stamp.enabled;
+      if (!stamping && bmp.close) { try { bmp.close(); } catch (e) {} }
 
       // توزيع الصورة على الصفحة
       const availW = pw - m * 2, availH = ph - m * 2;
@@ -232,10 +233,9 @@
         c2.fillStyle = '#FFFFFF';
         c2.fillRect(0, 0, cv.width, cv.height);
         c2.scale(S2, S2);
-        const lb = await SPDF.loadBitmap(file);
         c2.imageSmoothingQuality = 'high';
-        c2.drawImage(lb.bmp, dx, dy, dw, dh);
-        if (lb.bmp.close) { try { lb.bmp.close(); } catch (e) {} }
+        c2.drawImage(bmp, dx, dy, dw, dh);
+        if (bmp.close) { try { bmp.close(); } catch (e) {} }
         SPDF.drawFooter(c2, pw, ph, i + 1, items.length, opts.stamp.name || '');
         const jb = await SPDF.blobToJpeg(cv, opts.quality === 'orig' ? 0.92 : (q.q || 0.85));
         pages.push({ w: pw, h: ph, jpeg: jb, iw: cv.width, ih: cv.height, dw: pw, dh: ph, dx: 0, dy: 0 });
