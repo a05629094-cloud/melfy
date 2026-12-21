@@ -123,8 +123,22 @@
     const img = ctx.getImageData(0, 0, W, H);
     const g = grayOf(img.data, W, H);
 
-    // 1) تبييض الخلفية: قسمة على الخلفية المقدّرة
-    const bg = backgroundOf(g, W, H, Math.max(14, Math.round(Math.max(W, H) / 16)));
+    // 1) تبييض الخلفية: نقدّر الخلفية بتصغير الصورة ثم تكبيرها (تنعيم طبيعي)
+    const sw = Math.max(8, Math.round(W / 18)), sh = Math.max(8, Math.round(H / 18));
+    const small = document.createElement('canvas');
+    small.width = sw; small.height = sh;
+    small.getContext('2d').drawImage(cv, 0, 0, sw, sh);
+    const bcv = document.createElement('canvas');
+    bcv.width = W; bcv.height = H;
+    const bctx = bcv.getContext('2d');
+    bctx.imageSmoothingEnabled = true;
+    bctx.imageSmoothingQuality = 'high';
+    bctx.drawImage(small, 0, 0, W, H);
+    const bd = bctx.getImageData(0, 0, W, H).data;
+    const bg = new Float32Array(W * H);
+    for (let i = 0, p4 = 0; i < bg.length; i++, p4 += 4) {
+      bg[i] = 0.299 * bd[p4] + 0.587 * bd[p4 + 1] + 0.114 * bd[p4 + 2];
+    }
     const norm = new Float32Array(W * H);
     for (let i = 0; i < norm.length; i++) {
       norm[i] = clamp((g[i] / Math.max(1, bg[i])) * 235, 0, 255);
