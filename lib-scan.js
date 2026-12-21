@@ -45,14 +45,10 @@
     }
     const bg = new Float32Array(W * H);
     for (let y = 0; y < H; y++) {
-      const fy = y / cell - 0.5, y0 = clamp(Math.floor(fy), 0, gh - 1), y1 = clamp(y0 + 1, 0, gh - 1);
-      const ty = clamp(fy - y0, 0, 1);
+      const gy = clamp(Math.floor(y / cell), 0, gh - 1) * gw;
+      const row = y * W;
       for (let x = 0; x < W; x++) {
-        const fx = x / cell - 0.5, x0 = clamp(Math.floor(fx), 0, gw - 1), x1 = clamp(x0 + 1, 0, gw - 1);
-        const tx = clamp(fx - x0, 0, 1);
-        const a = sm[y0 * gw + x0] * (1 - tx) + sm[y0 * gw + x1] * tx;
-        const b = sm[y1 * gw + x0] * (1 - tx) + sm[y1 * gw + x1] * tx;
-        bg[y * W + x] = a * (1 - ty) + b * ty;
+        bg[row + x] = sm[gy + clamp(Math.floor(x / cell), 0, gw - 1)];
       }
     }
     return bg;
@@ -60,7 +56,7 @@
 
   /* كشف ميل الصفحة عبر تباين مسقط الصفوف */
   function detectSkew(g, W, H, maxDeg) {
-    const step = Math.max(1, Math.round(W / 500));
+    const step = Math.max(2, Math.round(W / 260));
     const pts = [];
     for (let y = 0; y < H; y += step) {
       for (let x = 0; x < W; x += step) {
@@ -84,11 +80,11 @@
       return v;
     };
     let best = 0, bestScore = -1;
-    for (let d = -maxDeg; d <= maxDeg; d += 1) {
+    for (let d = -maxDeg; d <= maxDeg; d += 2) {
       const s = score(d);
       if (s > bestScore) { bestScore = s; best = d; }
     }
-    for (let d = best - 0.75; d <= best + 0.75; d += 0.25) {
+    for (let d = best - 1; d <= best + 1; d += 0.5) {
       const s = score(d);
       if (s > bestScore) { bestScore = s; best = d; }
     }
@@ -97,7 +93,7 @@
 
   function percentiles(arr) {
     const hist = new Uint32Array(256);
-    for (let i = 0; i < arr.length; i += 3) hist[clamp(Math.round(arr[i]), 0, 255)]++;
+    for (let i = 0; i < arr.length; i += 5) hist[clamp(Math.round(arr[i]), 0, 255)]++;
     let total = 0;
     for (let i = 0; i < 256; i++) total += hist[i];
     const at = (q) => {
@@ -110,7 +106,7 @@
 
   SPDF.scanPhoto = async function (file, opts) {
     opts = opts || {};
-    const maxDim = opts.maxDim || 1700;
+    const maxDim = opts.maxDim || 1250;
     const { bmp, w, h } = await SPDF.loadBitmap(file);
     const scale = Math.min(1, maxDim / Math.max(w, h));
     const W = Math.max(40, Math.round(w * scale));
@@ -176,8 +172,8 @@
     const rctx = rot.getContext('2d');
     const rimg = rctx.getImageData(0, 0, rw, rh).data;
     const inkRow = new Uint32Array(rh), inkCol = new Uint32Array(rw);
-    for (let y = 0; y < rh; y++) {
-      for (let x = 0; x < rw; x++) {
+    for (let y = 0; y < rh; y += 2) {
+      for (let x = 0; x < rw; x += 2) {
         if (rimg[(y * rw + x) * 4] < 200) { inkRow[y]++; inkCol[x]++; }
       }
     }
