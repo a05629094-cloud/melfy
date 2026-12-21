@@ -230,9 +230,28 @@
     }
     pages.push(page);
 
-    // أرقام الصفحات
+    // أرقام الصفحات + الاسم (اختياري)
     const total = pages.length;
-    if (total > 1) {
+    const stampOn = opts.stamp && opts.stamp.enabled;
+    if (stampOn) {
+      pages.forEach((p, i) => {
+        const c = p.ctx;
+        c.save();
+        c.fillStyle = '#5B6B63';
+        c.font = '400 9pt Cairo, system-ui, sans-serif';
+        c.direction = 'ltr';
+        c.textAlign = 'left';
+        c.fillText((i + 1) + ' / ' + total, m, ph - m / 2 + 4);
+        const nm = opts.stamp.name || '';
+        if (nm) {
+          const rtl = /[\u0600-\u06FF]/.test(nm);
+          c.direction = rtl ? 'rtl' : 'ltr';
+          c.textAlign = rtl ? 'right' : 'left';
+          c.fillText(nm, rtl ? pw - m : m + 70, ph - m / 2 + 4);
+        }
+        c.restore();
+      });
+    } else if (total > 1) {
       pages.forEach((p, i) => {
         const c = p.ctx;
         c.save();
