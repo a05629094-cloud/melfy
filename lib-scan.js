@@ -130,13 +130,10 @@
       norm[i] = clamp((g[i] / Math.max(1, bg[i])) * 235, 0, 255);
     }
 
-    // 2) زيادة التباين بين الورق والحبر
-    const { lo, hi } = percentiles(norm);
-    const range = Math.max(24, hi - lo);
+    // 2) الورق أبيض والحبر يفضل غامق (من غير ما نقلب الصورة)
     for (let i = 0; i < norm.length; i++) {
-      let v = ((norm[i] - lo) / range) * 255;
-      v = v > 208 ? 255 : clamp(v * 0.92, 0, 255);
-      norm[i] = v;
+      const v = norm[i];
+      norm[i] = v >= 200 ? 255 : clamp(v * 0.85, 0, 255);
     }
 
     // 3) كشف الميل
@@ -187,7 +184,8 @@
     top = clamp(top - pad, 0, rh - 1); left = clamp(left - pad, 0, rw - 1);
     bottom = clamp(bottom + pad, top + 10, rh - 1); right = clamp(right + pad, left + 10, rw - 1);
 
-    const cw = right - left + 1, ch = bottom - top + 1;
+    let cw = right - left + 1, ch = bottom - top + 1;
+    if (cw < rw * 0.3 || ch < rh * 0.3) { left = 0; top = 0; cw = rw; ch = rh; }
     const final = document.createElement('canvas');
     final.width = cw; final.height = ch;
     const fc = final.getContext('2d');
