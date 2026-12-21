@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ملفي — حوّل أي حاجة لـPDF</title>
+<meta name="description" content="حوّل الصور والنصوص وملفات Word وPowerPoint وصفحات الويب لملف PDF، وافتح وادمج ملفات PDF — كله على تليفونك من غير رفع ومن غير نت.">
+<meta name="theme-color" content="#12222B">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="stylesheet" href="./style.css?v=2">
+</head>
+<body>
+
+<header class="app-head">
+  <img class="brand-mark" src="./icon-192.png" alt="ملفي">
+  <div class="brand-text">
+    <h1 class="brand-title">ملفي</h1>
+    <p class="brand-sub">صور · نص · وورد · PDF · صفحات ويب</p>
+  </div>
+  <button class="install-btn" id="installBtn" hidden>ثبّت</button>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="نوع المحتوى">
+  <button class="tab" role="tab" data-mode="file" aria-selected="true"><span class="tab-ico">📁</span>ملف</button>
+  <button class="tab" role="tab" data-mode="images" aria-selected="false"><span class="tab-ico">🖼️</span>صور</button>
+  <button class="tab" role="tab" data-mode="text" aria-selected="false"><span class="tab-ico">✍️</span>نص</button>
+  <button class="tab" role="tab" data-mode="web" aria-selected="false"><span class="tab-ico">🌐</span>صفحة ويب</button>
+</nav>
+
+<!-- ===== ملف ===== -->
+<section class="card panel" id="panel-file">
+  <h2 class="card-title">اختار أي ملف</h2>
+  <p class="card-hint">صور · PDF · Word · PowerPoint · نص · CSV · HTML. الملف بيتقرا على جهازك — مفيش رفع لأي سيرفر.</p>
+  <div class="drop" id="fileDrop">
+    <div class="drop-ico">📁</div>
+    <div class="drop-t">اضغط لاختيار ملف</div>
+    <div class="drop-s">تقدر تختار أكتر من ملف — الصور وملفات PDF بيتجمعوا مع بعض</div>
+  </div>
+  <input type="file" id="fileInput" multiple class="sr">
+
+  <div class="chips" id="fileChips"></div>
+
+  <div class="pdf-block" id="pdfBlock" hidden>
+    <div class="pdf-head">
+      <span id="pdfCount"></span>
+      <button class="link-btn" id="clearPdfs">مسح ملفات PDF</button>
+    </div>
+    <div class="pages" id="pdfPages"></div>
+    <p class="card-hint" style="margin:8px 0 0">دوس على ✕ على أي صفحة تشيلها من الملف النهائي.</p>
+  </div>
+
+  <div class="note warn" id="fileNote"></div>
+</section>
+
+<!-- ===== صور ===== -->
+<section class="card panel" id="panel-images" hidden>
+  <h2 class="card-title">اختار الصور</h2>
+  <p class="card-hint">تقدر تختار كام صورة مرة واحدة، وترتّبهم أو تشيل أي واحدة.</p>
+  <div class="drop" id="imgDrop">
+    <div class="drop-ico">🖼️</div>
+    <div class="drop-t">اضغط لاختيار الصور</div>
+    <div class="drop-s">JPG · PNG · WEBP — كام صورة مع بعض</div>
+  </div>
+  <input type="file" id="imgInput" accept="image/*" multiple class="sr">
+  <div class="thumbs" id="thumbs"></div>
+  <div class="thumb-row" id="thumbRow" hidden>
+    <span id="thumbCount">0 صورة</span>
+    <button class="link-btn" id="clearImgs">مسح الكل</button>
+  </div>
+  <div class="note warn" id="imgNote"></div>
+</section>
+
+<!-- ===== نص ===== -->
+<section class="card panel" id="panel-text" hidden>
+  <h2 class="card-title">اكتب أو الصق النص</h2>
+  <p class="card-hint">سطر فاضي = فقرة جديدة. لو بدأت السطر بـ <b>#</b> يبقى عنوان، وبـ <b>-</b> يبقى نقطة في قايمة.</p>
+  <textarea id="textInput" placeholder="اكتب هنا..."></textarea>
+</section>
+
+<!-- ===== ويب ===== -->
+<section class="card panel" id="panel-web" hidden>
+  <h2 class="card-title">صفحة ويب</h2>
+  <p class="card-hint">الصق رابط الصفحة، أو الصق كود HTML بتاعها لو الرابط اتمنع. الصور اللي جوه الصفحة ممكن تحتاج نت عشان تتحمّل.</p>
+  <label class="fld" for="urlInput">رابط الصفحة</label>
+  <input type="url" id="urlInput" placeholder="https://example.com" dir="ltr">
+  <div style="margin:9px 0 12px">
+    <button class="btn-ghost" id="fetchBtn" style="width:100%">هات الصفحة</button>
+  </div>
+  <label class="fld" for="htmlInput">أو الصق HTML</label>
+  <textarea id="htmlInput" placeholder="&lt;p&gt;النص هنا&lt;/p&gt;" dir="ltr" style="min-height:96px"></textarea>
+  <div class="note warn" id="webNote"></div>
+</section>
+
+<!-- ===== الإعدادات ===== -->
+<section class="card" id="settingsCard">
+  <h2 class="card-title">إعدادات الملف</h2>
+  <p class="card-hint">كل الإعدادات دي على جهازك، وتقدر تسيبها زي ما هي.</p>
+  <div class="settings">
+
+    <div id="sizeRow">
+      <label class="fld">مقاس الصفحة</label>
+      <div class="seg c3" id="segSize" data-key="size">
+        <button data-v="a4" aria-pressed="true">A4</button>
+        <button data-v="a5" aria-pressed="false">A5</button>
+        <button data-v="fit" aria-pressed="false" data-imgonly="1">مقاس الصورة</button>
+      </div>
+    </div>
+
+    <div class="row2" id="orientRow">
+      <div>
+        <label class="fld">اتجاه الصفحة</label>
+        <div class="seg c2" id="segOrient" data-key="orient">
+          <button data-v="p" aria-pressed="true">طولي</button>
+          <button data-v="l" aria-pressed="false">عرضي</button>
+        </div>
+      </div>
+      <div>
+        <label class="fld">الهامش</label>
+        <div class="seg c3" id="segMargin" data-key="margin">
+          <button data-v="0" aria-pressed="false">بدون</button>
+          <button data-v="1" aria-pressed="true">صغير</button>
+          <button data-v="2" aria-pressed="false">كبير</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="qualityRow">
+      <label class="fld">ضغط الصور / حجم الملف</label>
+      <div class="seg c4" id="segQuality" data-key="quality">
+        <button data-v="orig" aria-pressed="false">أصلية</button>
+        <button data-v="high" aria-pressed="true">عالية</button>
+        <button data-v="med" aria-pressed="false">متوسطة</button>
+        <button data-v="low" aria-pressed="false">صغيرة</button>
+      </div>
+    </div>
+
+    <div id="fillRow">
+      <label class="fld">الصورة على الصفحة</label>
+      <div class="seg c2" id="segFill" data-key="fill">
+        <button data-v="contain" aria-pressed="true">كاملة</button>
+        <button data-v="cover" aria-pressed="false">تملأ الصفحة</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="convert-wrap">
+  <button class="btn-main" id="convertBtn">حوّل PDF</button>
+</div>
+
+<div class="progress" id="progress">
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="progress-t" id="progressText">جاري التحويل…</div>
+</div>
+
+<section class="card result" id="result">
+  <div class="result-top">
+    <div class="ok-badge">✓</div>
+    <div>
+      <div class="result-name" id="resultName">ملف.pdf</div>
+      <div class="result-meta" id="resultMeta"></div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn-main" id="downloadBtn">حمّل الملف</button>
+    <button class="btn-ghost" id="shareBtn">شارك</button>
+  </div>
+</section>
+
+<footer class="app-foot">
+  <div><span class="lock">🔒</span> كل التحويل بيحصل على تليفونك — مفيش صور ولا ملفات بتترفع لأي سيرفر.</div>
+  <div>صنع: علي أحمد</div>
+</footer>
+
+<script src="./pdf.min.js?v=1"></script>
+<script src="./pdf-lib.min.js?v=1"></script>
+<script src="./lib-pdf.js?v=2"></script>
+<script src="./lib-docx.js?v=2"></script>
+<script src="./lib-pptx.js?v=1"></script>
+<script src="./lib-text.js?v=2"></script>
+<script src="./lib-web.js?v=2"></script>
+<script src="./lib-pdfedit.js?v=1"></script>
+<script src="./app.js?v=2"></script>
+</body>
+</html>
