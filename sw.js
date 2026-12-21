@@ -1,5 +1,5 @@
 /* ملفي — service worker (offline first + استقبال المشاركة) */
-const CACHE = 'melfy-v3';
+const CACHE = 'melfy-v5';
 const SHARE_CACHE = 'melfy-share-v1';
 const ASSETS = [
   './',
@@ -11,6 +11,7 @@ const ASSETS = [
   './lib-text.js',
   './lib-web.js',
   './lib-pdfedit.js',
+  './lib-scan.js',
   './app.js',
   './manifest.json',
   './cairo-arabic.woff2',
