@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ملفي — حوّل أي حاجة لـPDF</title>
+<meta name="description" content="حوّل الصور والنصوص وملفات Word وPowerPoint وصفحات الويب لملف PDF، وافتح وادمج ملفات PDF — كله على تليفونك من غير رفع ومن غير نت.">
+<meta name="theme-color" content="#12222B">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="/melfy/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/melfy/icon-48.png">
+<link rel="icon" type="image/png" sizes="96x96" href="/melfy/icon-96.png">
+<link rel="icon" type="image/png" sizes="144x144" href="/melfy/icon-144.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/melfy/icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/melfy/apple-touch-icon.png">
+<link rel="stylesheet" href="./style.css?v=2">
+<style>
+.cmp { margin-top: 13px; border-top: 1px solid var(--line); padding-top: 12px; }
+.cmp-title { font-size: 14px; font-weight: 800; margin-bottom: 3px; }
+.cmp-hint { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0 0 9px; }
+.cmp .seg { margin-bottom: 0; }
+.cmp-res { display: none; margin-top: 10px; background: var(--green-soft); border: 1px solid var(--green-line); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; color: var(--green); font-weight: 700; line-height: 1.6; }
+.cmp-res.show { display: block; }
+.cmp-res b { font-weight: 800; }
+.cmp-res button { border: 0; background: transparent; color: var(--danger); font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 0 0; text-decoration: underline; }
+.cam-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.cam-row .btn-ghost { font-size: 13px; padding: 10px 6px; }
+.thumb .scan-badge { position: absolute; bottom: 4px; inset-inline-start: 4px; background: rgba(30,75,61,.86); color: #fff; font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 999px; }
+.sign-ov { position: fixed; inset: 0; background: rgba(18,34,43,.55); z-index: 1000; display: flex; align-items: flex-end; justify-content: center; padding: 0; }
+.sign-box { background: var(--card); width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); max-height: 94vh; overflow: auto; }
+.sign-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 15px; }
+.sign-x { border: 0; background: var(--bg-soft); width: 30px; height: 30px; border-radius: 999px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.sign-stage { display: flex; justify-content: center; position: relative; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-height: 120px; margin-bottom: 10px; }
+.sign-stage.loading { opacity: .5; }
+.sign-page-canvas { display: block; width: 100%; height: auto; }
+.sign-img { position: absolute; cursor: move; touch-action: none; }
+.sign-pad-wrap { background: #fff; border: 1.5px dashed var(--green-line); border-radius: 12px; padding: 6px; margin-bottom: 8px; }
+.sign-pad-wrap canvas { width: 100%; height: 190px; display: block; touch-action: none; }
+.sign-hint { text-align: center; font-size: 11.5px; color: var(--muted); padding: 2px 0 4px; }
+.sign-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.sign-row .btn-main, .sign-row .btn-ghost { flex: 1; padding: 11px; font-size: 14px; border-radius: 12px; }
+.sign-page { font-size: 12.5px; color: var(--muted); min-width: 56px; text-align: center; }
+.sign-size { margin: 4px 0 8px; }
+.sign-size label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.sign-size input { width: 100%; }
+.cmp-list { margin-top: 10px; display: grid; gap: 7px; }
+.cmp-item { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; font-size: 12px; }
+.cmp-item .ci-name { font-weight: 700; color: var(--ink); margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-item .ci-res { color: var(--green); font-weight: 700; }
+.cmp-item .ci-res.bad { color: var(--muted); }
+.cmp-item button { border: 0; background: transparent; color: var(--green); font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; padding: 4px 0 0; text-decoration: underline; }
+.viewer-ov { position: fixed; inset: 0; background: #12222B; z-index: 1100; display: flex; flex-direction: column; }
+.viewer { display: flex; flex-direction: column; height: 100%; }
+.v-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px calc(6px); color: #EAF2EC; }
+.v-close { border: 0; background: rgba(255,255,255,.12); color: #fff; width: 30px; height: 30px; border-radius: 999px; font-size: 14px; cursor: pointer; }
+.v-name { flex: 1; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-count { font-size: 12.5px; color: #B9C8C0; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+.v-stage { flex: 1; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; touch-action: none; background: #0E1B17; }
+.v-zoom { transition: transform .05s linear; will-change: transform; }
+.v-zoom canvas { display: block; background: #fff; border-radius: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.v-nav { display: flex; gap: 8px; padding: 8px 12px; }
+.v-btn { flex: 1; border: 0; border-radius: 12px; padding: 11px 6px; font-family: inherit; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.12); color: #EAF2EC; cursor: pointer; }
+.v-tools { display: flex; gap: 7px; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); overflow-x: auto; }
+.v-chip { border: 1px solid rgba(245,196,149,.5); background: rgba(245,196,149,.14); color: #F5C495; border-radius: 999px; padding: 8px 13px; font-family: inherit; font-size: 12.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<header class="app-head">
+  <img class="brand-mark" src="./icon-192.png" alt="ملفي">
+  <div class="brand-text">
+    <h1 class="brand-title">ملفي</h1>
+    <p class="brand-sub">صور · نص · وورد · PDF · صفحات ويب</p>
+  </div>
+  <button class="install-btn" id="installBtn" hidden>ثبّت</button>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="نوع المحتوى">
+  <button class="tab" role="tab" data-mode="file" aria-selected="true"><span class="tab-ico">📁</span>ملف</button>
+  <button class="tab" role="tab" data-mode="images" aria-selected="false"><span class="tab-ico">🖼️</span>صور</button>
+  <button class="tab" role="tab" data-mode="text" aria-selected="false"><span class="tab-ico">✍️</span>نص</button>
+  <button class="tab" role="tab" data-mode="web" aria-selected="false"><span class="tab-ico">🌐</span>صفحة ويب</button>
+</nav>
+
+<!-- ===== ملف ===== -->
+<section class="card panel" id="panel-file">
+  <h2 class="card-title">اختار أي ملف</h2>
+  <p class="card-hint">صور · PDF · Word · PowerPoint · نص · CSV · HTML. الملف بيتقرا على جهازك — مفيش رفع لأي سيرفر.</p>
+  <div class="drop" id="fileDrop">
+    <div class="drop-ico">📁</div>
+    <div class="drop-t">اضغط لاختيار ملف</div>
+    <div class="drop-s">تقدر تختار أكتر من ملف — الصور وملفات PDF بيتجمعوا مع بعض</div>
+  </div>
+  <input type="file" id="fileInput" multiple class="sr">
+
+  <div class="chips" id="fileChips"></div>
+
+  <div class="pdf-block" id="pdfBlock" hidden>
+    <div class="pdf-head">
+      <span id="pdfCount"></span>
+      <button class="link-btn" id="clearPdfs">مسح ملفات PDF</button>
+    </div>
+    <div class="pages" id="pdfPages"></div>
+    <button class="btn-ghost" id="viewBtn" style="width:100%;margin-top:10px">👁 افتح الملف في العارض</button>
+    <button class="btn-ghost" id="cmpAllBtn" style="width:100%;margin-top:8px">⚡ اضغط كل الملفات مرة واحدة</button>
+    <div class="cmp-list" id="cmpList" hidden></div>
+    <p class="card-hint" style="margin:8px 0 0">دوس على ✕ على أي صفحة تشيلها من الملف النهائي.</p>
+  </div>
+
+  <div class="note warn" id="fileNote"></div>
+</section>
+
+<!-- ===== صور ===== -->
+<section class="card panel" id="panel-images" hidden>
+  <h2 class="card-title">اختار الصور</h2>
+  <p class="card-hint">تقدر تختار كام صورة مرة واحدة، وترتّبهم أو تشيل أي واحدة.</p>
+  <div class="drop" id="imgDrop">
+    <div class="drop-ico">🖼️</div>
+    <div class="drop-t">اضغط لاختيار الصور</div>
+    <div class="drop-s">JPG · PNG · WEBP — كام صورة مع بعض</div>
+  </div>
+  <input type="file" id="imgInput" accept="image/*" multiple class="sr">
+  <div class="cam-row">
+    <button class="btn-ghost" id="camBtn" type="button">📷 امسح بالكاميرا</button>
+    <button class="btn-ghost" id="cleanBtn" type="button">✨ نظّف الصور</button>
+  </div>
+  <input type="file" id="camInput" accept="image/*" capture="environment" class="sr">
+  <div class="progress" id="scanProg">
+    <div class="bar"><i id="scanBar"></i></div>
+    <div class="progress-t" id="scanText">بنظّف الصور…</div>
+  </div>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="thumb-row" id="thumbRow" hidden>
+    <span id="thumbCount">0 صورة</span>
+    <button class="link-btn" id="clearImgs">مسح الكل</button>
+  </div>
+  <div class="note warn" id="imgNote"></div>
+</section>
+
+<!-- ===== نص ===== -->
+<section class="card panel" id="panel-text" hidden>
+  <h2 class="card-title">اكتب أو الصق النص</h2>
+  <p class="card-hint">سطر فاضي = فقرة جديدة. لو بدأت السطر بـ <b>#</b> يبقى عنوان، وبـ <b>-</b> يبقى نقطة في قايمة.</p>
+  <textarea id="textInput" placeholder="اكتب هنا..."></textarea>
+</section>
+
+<!-- ===== ويب ===== -->
+<section class="card panel" id="panel-web" hidden>
+  <h2 class="card-title">صفحة ويب</h2>
+  <p class="card-hint">الصق رابط الصفحة، أو الصق كود HTML بتاعها لو الرابط اتمنع. الصور اللي جوه الصفحة ممكن تحتاج نت عشان تتحمّل.</p>
+  <label class="fld" for="urlInput">رابط الصفحة</label>
+  <input type="url" id="urlInput" placeholder="https://example.com" dir="ltr">
+  <div style="margin:9px 0 12px">
+    <button class="btn-ghost" id="fetchBtn" style="width:100%">هات الصفحة</button>
+  </div>
+  <label class="fld" for="htmlInput">أو الصق HTML</label>
+  <textarea id="htmlInput" placeholder="&lt;p&gt;النص هنا&lt;/p&gt;" dir="ltr" style="min-height:96px"></textarea>
+  <div class="note warn" id="webNote"></div>
+</section>
+
+<!-- ===== الإعدادات ===== -->
+<section class="card" id="settingsCard">
+  <h2 class="card-title">إعدادات الملف</h2>
+  <p class="card-hint">كل الإعدادات دي على جهازك، وتقدر تسيبها زي ما هي.</p>
+  <div class="settings">
+
+    <div id="sizeRow">
+      <label class="fld">مقاس الصفحة</label>
+      <div class="seg c3" id="segSize" data-key="size">
+        <button data-v="a4" aria-pressed="true">A4</button>
+        <button data-v="a5" aria-pressed="false">A5</button>
+        <button data-v="fit" aria-pressed="false" data-imgonly="1">مقاس الصورة</button>
+      </div>
+    </div>
+
+    <div class="row2" id="orientRow">
+      <div>
+        <label class="fld">اتجاه الصفحة</label>
+        <div class="seg c2" id="segOrient" data-key="orient">
+          <button data-v="p" aria-pressed="true">طولي</button>
+          <button data-v="l" aria-pressed="false">عرضي</button>
+        </div>
+      </div>
+      <div>
+        <label class="fld">الهامش</label>
+        <div class="seg c3" id="segMargin" data-key="margin">
+          <button data-v="0" aria-pressed="false">بدون</button>
+          <button data-v="1" aria-pressed="true">صغير</button>
+          <button data-v="2" aria-pressed="false">كبير</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="qualityRow">
+      <label class="fld">ضغط الصور / حجم الملف</label>
+      <div class="seg c4" id="segQuality" data-key="quality">
+        <button data-v="orig" aria-pressed="false">أصلية</button>
+        <button data-v="high" aria-pressed="true">عالية</button>
+        <button data-v="med" aria-pressed="false">متوسطة</button>
+        <button data-v="low" aria-pressed="false">صغيرة</button>
+      </div>
+    </div>
+
+    <div id="stampRow">
+      <label class="fld">اسم وأرقام صفحات (اختياري)</label>
+      <div class="seg c2" id="segStamp">
+        <button data-v="off" aria-pressed="true">مقفول</button>
+        <button data-v="on" aria-pressed="false">مفعّل</button>
+      </div>
+      <input type="text" id="stampName" placeholder="اكتب الاسم اللي يظهر على كل صفحة" style="margin-top:8px" hidden>
+    </div>
+
+    <div id="fillRow">
+      <label class="fld">الصورة على الصفحة</label>
+      <div class="seg c2" id="segFill" data-key="fill">
+        <button data-v="contain" aria-pressed="true">كاملة</button>
+        <button data-v="cover" aria-pressed="false">تملأ الصفحة</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="convert-wrap">
+  <button class="btn-main" id="convertBtn">حوّل PDF</button>
+</div>
+
+<div class="progress" id="progress">
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="progress-t" id="progressText">جاري التحويل…</div>
+</div>
+
+<section class="card result" id="result">
+  <div class="result-top">
+    <div class="ok-badge">✓</div>
+    <div>
+      <div class="result-name" id="resultName">ملف.pdf</div>
+      <div class="result-meta" id="resultMeta"></div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn-main" id="downloadBtn">حمّل الملف</button>
+    <button class="btn-ghost" id="shareBtn">شارك</button>
+  </div>
+  <div class="actions" style="margin-top:8px;grid-template-columns:1fr">
+    <button class="btn-ghost" id="signBtn">✍️ وقّع على الصفحة</button>
+  </div>
+  <div class="cmp" id="cmpBox">
+    <div class="cmp-title">تصغير حجم الملف</div>
+    <p class="cmp-hint">بيصغّر الملف عشان يتبعت على واتساب أو يترفع على Google Classroom. الصفحات بتتعاد كصور، فالنص مش هيفضل قابل للتحديد.</p>
+    <div class="seg c3" id="segComp">
+      <button data-v="bal" aria-pressed="true">متوازن</button>
+      <button data-v="max" aria-pressed="false">أقصى ضغط</button>
+      <button data-v="hi" aria-pressed="false">جودة أعلى</button>
+    </div>
+    <button class="btn-ghost" id="compressBtn" style="width:100%;margin-top:8px">اضغط الملف</button>
+    <div class="progress" id="cprogress">
+      <div class="bar"><i id="cbar"></i></div>
+      <div class="progress-t" id="cprogressText">بضغط الملف…</div>
+    </div>
+    <div class="cmp-res" id="cmpRes"></div>
+    <div class="note warn" id="cnote"></div>
+  </div>
+</section>
+
+<footer class="app-foot">
+  <div><span class="lock">🔒</span> كل التحويل بيحصل على تليفونك — مفيش صور ولا ملفات بتترفع لأي سيرفر.</div>
+  <div>صنع: علي أحمد</div>
+</footer>
+
+<script src="./pdf.min.js?v=1"></script>
+<script src="./pdf-lib.min.js?v=1"></script>
+<script src="./lib-pdf.js?v=2"></script>
+<script src="./lib-docx.js?v=2"></script>
+<script src="./lib-pptx.js?v=1"></script>
+<script src="./lib-text.js?v=2"></script>
+<script src="./lib-web.js?v=2"></script>
+<script src="./lib-pdfedit.js?v=1"></script>
+<script src="./lib-scan.js?v=1"></script>
+<script src="./lib-sign.js?v=1"></script>
+<script src="./lib-viewer.js?v=1"></script>
+<script src="./app.js?v=9"></script>
+<script src="./migrate-banner.js?v=1" defer></script>
+</body>
+</html>
