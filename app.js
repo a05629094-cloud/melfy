@@ -13,6 +13,7 @@
     webBlocks: null,
     lastPdf: null,
     lastName: '',
+    lastPages: 0,
     origPdf: null,
     origName: '',
     compLevel: 'bal',
@@ -498,6 +499,7 @@
       const name = 'melfy-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.pdf';
       state.lastPdf = blob;
       state.lastName = name;
+      state.lastPages = pageCount;
       state.origPdf = blob;
       state.origName = name;
       const cmpResEl = $('cmpRes');
@@ -526,6 +528,31 @@
     $('barFill').style.width = Math.round(p * 100) + '%';
     if (text) $('progressText').textContent = text;
   }
+
+  /* ---------- التوقيع ---------- */
+  (function wireSign() {
+    const btn = document.getElementById('signBtn');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      if (!state.lastPdf) return;
+      const pages = state.lastPages || 1;
+      try {
+        await SPDF.openSigner(state.lastPdf, pages, (blob, pageNo) => {
+          state.lastPdf = blob;
+          state.lastName = state.lastName.replace(/\.pdf$/i, '') + '-موقّع.pdf';
+          $('resultName').textContent = state.lastName;
+          $('resultMeta').textContent = pages + ' صفحة · ' + SPDF.fmtSize(blob.size);
+          const note = $('cnote');
+          note.className = 'note show warn';
+          note.textContent = 'اتحط التوقيع على صفحة ' + pageNo + '. الملف جاهز للتحميل.';
+        });
+      } catch (e) {
+        const note = $('cnote');
+        note.className = 'note show err';
+        note.textContent = e.message || 'مش قادر أفتح التوقيع.';
+      }
+    });
+  })();
 
   /* ---------- تصغير حجم الملف ---------- */
   const COMP_PRESET = {
