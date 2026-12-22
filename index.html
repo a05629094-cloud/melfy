@@ -43,6 +43,12 @@
 .sign-size { margin: 4px 0 8px; }
 .sign-size label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .sign-size input { width: 100%; }
+.cmp-list { margin-top: 10px; display: grid; gap: 7px; }
+.cmp-item { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; font-size: 12px; }
+.cmp-item .ci-name { font-weight: 700; color: var(--ink); margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-item .ci-res { color: var(--green); font-weight: 700; }
+.cmp-item .ci-res.bad { color: var(--muted); }
+.cmp-item button { border: 0; background: transparent; color: var(--green); font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; padding: 4px 0 0; text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -82,6 +88,8 @@
       <button class="link-btn" id="clearPdfs">مسح ملفات PDF</button>
     </div>
     <div class="pages" id="pdfPages"></div>
+    <button class="btn-ghost" id="cmpAllBtn" style="width:100%;margin-top:10px">⚡ اضغط كل الملفات مرة واحدة</button>
+    <div class="cmp-list" id="cmpList" hidden></div>
     <p class="card-hint" style="margin:8px 0 0">دوس على ✕ على أي صفحة تشيلها من الملف النهائي.</p>
   </div>
 
@@ -256,6 +264,6 @@
 <script src="./lib-pdfedit.js?v=1"></script>
 <script src="./lib-scan.js?v=1"></script>
 <script src="./lib-sign.js?v=1"></script>
-<script src="./app.js?v=6"></script>
+<script src="./app.js?v=7"></script>
 </body>
 </html>
