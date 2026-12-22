@@ -1,5 +1,5 @@
 /* ملفي — service worker (offline first + استقبال المشاركة) */
-const CACHE = 'melfy-v12';
+const CACHE = 'melfy-v13';
 const SHARE_CACHE = 'melfy-share-v1';
 const ASSETS = [
   './',
@@ -28,6 +28,8 @@ const ASSETS = [
   './pdf-lib.min.js',
   './fflate.min.js',
   './lib-pdftools.js',
+  './lib-ocr.js',
+  './lib-pdfout.js',
   './logo.png'
 ];
 

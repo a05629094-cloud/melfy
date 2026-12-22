@@ -40,7 +40,8 @@
       bytes,
       count,
       pdfjsDoc,
-      deleted: new Set()
+      deleted: new Set(),
+      rot: new Map()
     };
   };
 
@@ -50,8 +51,9 @@
     try {
       const page = await doc.pdfjsDoc.getPage(pageIndex + 1);
       const base = page.getViewport({ scale: 1 });
+      const extra = (doc.rot && doc.rot.get(pageIndex)) || 0;
       const scale = Math.max(0.1, Math.min(2, maxW / base.width));
-      const vp = page.getViewport({ scale });
+      const vp = page.getViewport({ scale, rotation: (base.rotation + extra) % 360 });
       const cv = document.createElement('canvas');
       cv.width = Math.round(vp.width);
       cv.height = Math.round(vp.height);
@@ -78,9 +80,25 @@
       }
       if (!keep.length) continue;
       const copied = await out.copyPages(src, keep);
-      copied.forEach((p) => { out.addPage(p); added++; });
+      copied.forEach((p, k) => {
+        const extra = (d.rot && d.rot.get(keep[k])) || 0;
+        if (extra) {
+          const base = p.getRotation().angle || 0;
+          p.setRotation(window.PDFLib.degrees(((base + extra) % 360 + 360) % 360));
+        }
+        out.addPage(p);
+        added++;
+      });
     }
     if (!added) throw new Error('مفيش صفحات متبقية في ملفات PDF. شيلنا كل الصفحات.');
     return new Uint8Array(await out.save());
+  };
+  /* تدوير صفحة بزاوية (٩٠ درجة كل ضغطة) */
+  SPDF.rotatePage = function (doc, index, delta) {
+    if (!doc.rot) doc.rot = new Map();
+    const cur = doc.rot.get(index) || 0;
+    const next = (((cur + (delta || 90)) % 360) + 360) % 360;
+    if (next) doc.rot.set(index, next); else doc.rot.delete(index);
+    return next;
   };
 })();

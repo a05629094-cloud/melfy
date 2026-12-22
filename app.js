@@ -359,7 +359,7 @@
     let dragEl = null, startX = 0, startY = 0, moved = false;
     grid.addEventListener('pointerdown', (e) => {
       const cell = e.target.closest('.page-cell');
-      if (!cell || e.target.closest('.page-x')) return;
+      if (!cell || e.target.closest('.page-x, .page-rot')) return;
       dragEl = cell;
       moved = false;
       startX = e.clientX; startY = e.clientY;
@@ -442,15 +442,27 @@
         x.className = 'page-x';
         x.textContent = d.deleted.has(i) ? '↺' : '✕';
         x.setAttribute('aria-label', 'شيل الصفحة');
-        x.onclick = () => {
+        x.onclick = (ev) => {
+          ev.stopPropagation();
           if (d.deleted.has(i)) d.deleted.delete(i); else d.deleted.add(i);
           renderPdfs(); renderChips();
+        };
+        const rt = document.createElement('button');
+        rt.type = 'button';
+        rt.className = 'page-rot';
+        rt.textContent = '↻';
+        rt.setAttribute('aria-label', 'دوّر الصفحة');
+        rt.onclick = (ev) => {
+          ev.stopPropagation();
+          SPDF.rotatePage(d, i, 90);
+          renderPdfs();
         };
         cell.appendChild(img);
         cell.appendChild(num);
         cell.appendChild(x);
+        cell.appendChild(rt);
         cell.addEventListener('click', (ev) => {
-          if (ev.target.closest('.page-x')) return;
+          if (ev.target.closest('.page-x, .page-rot')) return;
           openViewerFor(d, i + 1).catch(() => {});
         });
         g.appendChild(cell);
@@ -1119,6 +1131,247 @@
       if (files.length) { await addFiles(files); setMode('file'); }
     });
   }
+
+  /* ---------- تنزيل ملف من blob ---------- */
+  function saveBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  /* ---------- PDF → Word / صور ---------- */
+  (function wirePdfOut() {
+    const wordBtn = $('pdfWordBtn');
+    const imgBtn = $('pdfImgBtn');
+    if (!wordBtn || !imgBtn) return;
+
+    async function runOut(kind) {
+      if (!state.pdfs.length) { note('fileNote', 'اختار ملف PDF الأول.', 'err'); return; }
+      const btn = kind === 'word' ? wordBtn : imgBtn;
+      const old = btn.textContent;
+      btn.disabled = true;
+      note('fileNote', kind === 'word' ? 'بحوّل الملف لـWord…' : 'بحوّل الصفحات لصور…', 'warn');
+      try {
+        const merged = await SPDF.mergePdfs(state.pdfs);
+        const base = (state.pdfs[0].name || 'ملف').replace(/\.pdf$/i, '');
+        const mdoc = { name: base, bytes: merged, pdfjsDoc: null };
+        if (kind === 'word') {
+          const r = await SPDF.pdfToDocx(mdoc, null, (p) => {
+            btn.textContent = 'صفحة ' + p.page + ' من ' + p.total + '…';
+          });
+          saveBlob(r.blob, base + '.docx');
+          if (r.emptyPages.length) {
+            note('fileNote', 'اتعمل ملف Word. فيه ' + r.emptyPages.length + ' صفحة صورة من غير نص — استخدم «اقرا النص» الأول لو عايز تحوّلهم.', 'warn');
+          } else {
+            note('fileNote', 'ملف Word جاهز — نزّل من شريط التنزيلات.', 'ok');
+          }
+        } else {
+          const blob = await SPDF.pdfToImagesZip(mdoc, null, (p) => {
+            btn.textContent = 'صفحة ' + p.page + ' من ' + p.total + '…';
+          });
+          saveBlob(blob, base + '-صور.zip');
+          note('fileNote', 'الصور جاهزة في ملف ZIP واحد — نزّل من شريط التنزيلات.', 'ok');
+        }
+      } catch (e) {
+        note('fileNote', e.message || 'مش قادر أحوّل الملف ده.', 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    }
+
+    wordBtn.addEventListener('click', () => runOut('word'));
+    imgBtn.addEventListener('click', () => runOut('images'));
+  })();
+
+  /* ---------- اقرا النص (OCR) ---------- */
+  (function wireOcr() {
+    const drop = $('ocrDrop');
+    const input = $('ocrInput');
+    if (!drop || !input) return;
+    let ocrFiles = [];
+    let lang = 'ar';
+    let lastText = '';
+
+    const seg = $('segOcrLang');
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b || !b.dataset.v) return;
+      lang = b.dataset.v;
+      Array.from(seg.querySelectorAll('button')).forEach((x) => {
+        x.setAttribute('aria-pressed', String(x.dataset.v === lang));
+      });
+    });
+
+    drop.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => {
+      ocrFiles = ocrFiles.concat(Array.from(input.files || []));
+      input.value = '';
+      renderOcrChips();
+    });
+
+    function renderOcrChips() {
+      const box = $('ocrChips');
+      box.innerHTML = '';
+      ocrFiles.forEach((f, i) => {
+        const c = document.createElement('span');
+        c.className = 'chip';
+        const t = document.createElement('span');
+        t.textContent = f.name;
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.textContent = '✕';
+        x.setAttribute('aria-label', 'شيل الملف');
+        x.onclick = () => { ocrFiles.splice(i, 1); renderOcrChips(); };
+        c.appendChild(t);
+        c.appendChild(x);
+        box.appendChild(c);
+      });
+      $('ocrBtn').textContent = ocrFiles.length > 1 ? 'اقرا النص من ' + ocrFiles.length + ' ملف' : 'اقرا النص';
+    }
+
+    function parsePages(txt, total) {
+      const t = String(txt || '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+      if (!t.trim()) return Array.from({ length: total }, (_, i) => i + 1);
+      const out = new Set();
+      for (const part of t.split(/[,،]/)) {
+        const p = part.trim();
+        const m = p.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+        if (m) {
+          const a = Math.max(1, +m[1]), b = Math.min(total, +m[2]);
+          for (let i = a; i <= b; i++) out.add(i);
+        } else if (/^\d+$/.test(p)) {
+          const n = +p;
+          if (n >= 1 && n <= total) out.add(n);
+        }
+      }
+      return Array.from(out).sort((a, b) => a - b);
+    }
+
+    const bar = $('ocrBar'), prog = $('ocrProg'), progText = $('ocrText');
+
+    async function run() {
+      if (!ocrFiles.length) { note('ocrNote', 'اختار صورة أو ملف PDF الأول.', 'err'); return; }
+      const btn = $('ocrBtn');
+      btn.disabled = true;
+      prog.classList.add('show');
+      bar.style.width = '2%';
+      $('ocrOut').hidden = true;
+      note('ocrNote', 'أول مرة بس بينزّل محرك القراءة (حوالي ٢ ميجا) وبعد كده بيتحفظ على جهازك — الملف نفسه مش بيترفع لأي حاجة.', 'warn');
+      const out = [];
+      let exactPages = 0, ocrPages = 0;
+      try {
+        for (let fi = 0; fi < ocrFiles.length; fi++) {
+          const f = ocrFiles[fi];
+          const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+          const share = (inner) => (fi + inner) / ocrFiles.length;
+          if (isPdf) {
+            const doc = await SPDF.loadPdf(f);
+            const pages = parsePages($('ocrPages').value, doc.count);
+            if (!pages.length) throw new Error('أرقام الصفحات مش مظبوطة — اكتب مثلًا ١-٣ أو سيبها فاضية.');
+            const pdf = doc.pdfjsDoc || await window.pdfjsLib.getDocument({ data: doc.bytes.slice(0) }).promise;
+            const res = await SPDF.ocrPdf(pdf, pages, lang, (p) => {
+              bar.style.width = Math.max(3, Math.round(share((p.page - 1 + (p.progress || 0)) / p.total) * 100)) + '%';
+              progText.textContent = 'بقرا صفحة ' + p.pageNo + ' — صفحة ' + p.page + ' من ' + p.total;
+            });
+            for (const r of res) {
+              if (r.exact) exactPages++; else ocrPages++;
+              out.push('— صفحة ' + r.page + (r.exact ? ' (نص الملف)' : '') + ' —\n' + r.text);
+            }
+          } else {
+            progText.textContent = 'بقرا ' + f.name + '…';
+            const r = await SPDF.ocrImage(f, lang, (p) => {
+              bar.style.width = Math.max(3, Math.round(share(p.progress || 0) * 100)) + '%';
+            });
+            ocrPages++;
+            out.push('— ' + f.name + ' —\n' + r.text);
+          }
+          bar.style.width = Math.round(share(1) * 100) + '%';
+        }
+        lastText = out.join('\n\n').trim();
+        $('ocrResult').value = lastText;
+        $('ocrOut').hidden = false;
+        const letters = lastText.replace(/\s/g, '').length;
+        if (!letters) {
+          note('ocrNote', 'مفيش نص اتقرا من الملف ده — جرّب صورة أوضح أو غيّر لغة النص.', 'err');
+        } else {
+          const parts = [];
+          if (exactPages) parts.push(exactPages + ' صفحة اتقرت من نص الملف نفسه (أدق حاجة)');
+          if (ocrPages) parts.push(ocrPages + ' صفحة بالـOCR');
+          note('ocrNote', 'خلصنا: ' + parts.join(' و ') + '. النص جاهز تحت — تقدر تعدّله أو تنسخه أو تنزّله Word.', 'ok');
+        }
+      } catch (e) {
+        note('ocrNote', e.message || 'مش قادر أقرا النص من الملف ده.', 'err');
+      } finally {
+        prog.classList.remove('show');
+        btn.disabled = false;
+      }
+    }
+
+    $('ocrBtn').addEventListener('click', run);
+
+    $('ocrFind').addEventListener('input', () => {
+      const ta = $('ocrResult');
+      const q = $('ocrFind').value.trim();
+      const cnt = $('ocrCount');
+      if (!q) { cnt.textContent = ''; return; }
+      const hay = ta.value.toLowerCase();
+      const needle = q.toLowerCase();
+      let i = 0, count = 0, first = -1;
+      while ((i = hay.indexOf(needle, i)) !== -1) {
+        if (first < 0) first = i;
+        count++;
+        i += needle.length;
+      }
+      cnt.textContent = count ? count + ' نتيجة' : 'مفيش';
+      if (first >= 0) {
+        const before = ta.value.slice(0, first).split('\n').length;
+        const totalLines = ta.value.split('\n').length || 1;
+        ta.focus();
+        ta.setSelectionRange(first, first + q.length);
+        ta.scrollTop = Math.max(0, ((before - 2) / totalLines) * ta.scrollHeight);
+      }
+    });
+
+    $('ocrCopy').addEventListener('click', async () => {
+      const text = $('ocrResult').value;
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        note('ocrNote', 'اتنسخ النص.', 'ok');
+      } catch (e) {
+        const ta = $('ocrResult');
+        ta.focus();
+        ta.select();
+        try { document.execCommand('copy'); note('ocrNote', 'اتنسخ النص.', 'ok'); } catch (err) {}
+      }
+    });
+
+    $('ocrTxt').addEventListener('click', () => {
+      const text = $('ocrResult').value;
+      if (!text) return;
+      saveBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), 'نص-مقروء.txt');
+    });
+
+    $('ocrDocx').addEventListener('click', async () => {
+      const text = $('ocrResult').value;
+      if (!text) return;
+      try {
+        const blob = SPDF.textToDocx(text, { title: 'نص مقروء من ملف' });
+        saveBlob(blob, 'نص-مقروء.docx');
+        note('ocrNote', 'ملف Word جاهز — نزّل من شريط التنزيلات.', 'ok');
+      } catch (e) {
+        note('ocrNote', e.message || 'مش قادر أعمل ملف Word.', 'err');
+      }
+    });
+
+    renderOcrChips();
+  })();
 
   /* ---------- التشغيل ---------- */
   if ('serviceWorker' in navigator) {

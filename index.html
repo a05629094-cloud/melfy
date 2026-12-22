@@ -7,12 +7,12 @@
 <meta name="description" content="حوّل الصور والنصوص وملفات Word وPowerPoint وصفحات الويب لملف PDF، وافتح وادمج ملفات PDF — كله على تليفونك من غير رفع ومن غير نت.">
 <meta name="theme-color" content="#12222B">
 <link rel="manifest" href="./manifest.json">
-<link rel="icon" href="/melfy/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="48x48" href="/melfy/icon-48.png">
-<link rel="icon" type="image/png" sizes="96x96" href="/melfy/icon-96.png">
-<link rel="icon" type="image/png" sizes="144x144" href="/melfy/icon-144.png">
-<link rel="icon" type="image/png" sizes="192x192" href="/melfy/icon.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/melfy/apple-touch-icon.png">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="./icon-48.png">
+<link rel="icon" type="image/png" sizes="96x96" href="./icon-96.png">
+<link rel="icon" type="image/png" sizes="144x144" href="./icon-144.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="stylesheet" href="./style.css?v=3">
 <style>
 .cmp { margin-top: 13px; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -100,11 +100,15 @@
       <span id="pdfCount"></span>
       <button class="link-btn" id="clearPdfs">مسح ملفات PDF</button>
     </div>
-    <div class="pages" id="pdfPages"></div>
+    <div id="pdfPages"></div>
     <button class="btn-ghost" id="viewBtn" style="width:100%;margin-top:10px">👁 افتح الملف في العارض</button>
     <button class="btn-ghost" id="cmpAllBtn" style="width:100%;margin-top:8px">⚡ اضغط كل الملفات مرة واحدة</button>
+    <div class="actions" style="grid-template-columns:1fr 1fr;margin-top:8px">
+      <button class="btn-ghost" id="pdfWordBtn" type="button">📝 حوّله لـWord</button>
+      <button class="btn-ghost" id="pdfImgBtn" type="button">🖼️ حوّله لصور</button>
+    </div>
     <div class="cmp-list" id="cmpList" hidden></div>
-    <p class="card-hint" style="margin:8px 0 0">دوس على ✕ على أي صفحة تشيلها من الملف النهائي.</p>
+    <p class="card-hint" style="margin:8px 0 0">دوس ✕ تشيل الصفحة من الملف النهائي، و↻ تدوّرها ٩٠ درجة.</p>
   </div>
 
   <div class="note warn" id="fileNote"></div>
@@ -156,6 +160,43 @@
   <label class="fld" for="htmlInput">أو الصق HTML</label>
   <textarea id="htmlInput" placeholder="&lt;p&gt;النص هنا&lt;/p&gt;" dir="ltr" style="min-height:96px"></textarea>
   <div class="note warn" id="webNote"></div>
+</section>
+
+<!-- ===== اقرا النص (OCR) ===== -->
+<section class="card" id="ocrCard">
+  <h2 class="card-title">🔎 اقرا النص من صورة أو PDF</h2>
+  <p class="card-hint">بيحوّل صورة أو ملف PDF لنص تقدر تنسخه وتدوّر فيه. القراءة بتحصل على تليفونك — الملف مش بيترفع لأي سيرفر.</p>
+  <div class="drop" id="ocrDrop">
+    <div class="drop-ico">📄</div>
+    <div class="drop-t">اختار صورة أو PDF</div>
+    <div class="drop-s">JPG · PNG · PDF — كام ملف مع بعض</div>
+  </div>
+  <input type="file" id="ocrInput" accept="image/*,application/pdf" multiple class="sr">
+  <div class="chips" id="ocrChips"></div>
+  <label class="fld" style="margin-top:10px">لغة النص</label>
+  <div class="seg c2" id="segOcrLang">
+    <button data-v="ar" aria-pressed="true">عربي</button>
+    <button data-v="mixed" aria-pressed="false">عربي + إنجليزي</button>
+  </div>
+  <label class="fld" for="ocrPages" style="margin-top:10px">صفحات الـPDF (اختياري)</label>
+  <input type="text" id="ocrPages" placeholder="الكل — أو ١-٣ أو ٢،٥" dir="ltr">
+  <button class="btn-main" id="ocrBtn" style="width:100%;margin-top:12px">اقرا النص</button>
+  <div class="progress" id="ocrProg"><div class="bar"><i id="ocrBar"></i></div><div class="progress-t" id="ocrText">بقرا النص…</div></div>
+  <div class="note warn" id="ocrNote"></div>
+  <div id="ocrOut" hidden>
+    <div class="ocr-tools">
+      <input type="text" id="ocrFind" class="ocr-find" placeholder="دوّر في النص…">
+      <span class="ocr-count" id="ocrCount"></span>
+    </div>
+    <textarea id="ocrResult" dir="auto" spellcheck="false"></textarea>
+    <div class="actions" style="grid-template-columns:1fr 1fr">
+      <button class="btn-ghost" id="ocrCopy" type="button">انسخ النص</button>
+      <button class="btn-ghost" id="ocrTxt" type="button">نزّل نص</button>
+    </div>
+    <div class="actions" style="grid-template-columns:1fr;margin-top:8px">
+      <button class="btn-main" id="ocrDocx" type="button">نزّل Word</button>
+    </div>
+  </div>
 </section>
 
 <!-- ===== الإعدادات ===== -->
@@ -312,7 +353,9 @@
 <script src="./lib-sign.js?v=1"></script>
 <script src="./lib-viewer.js?v=1"></script>
 <script src="./lib-pdftools.js?v=1"></script>
-<script src="./app.js?v=10"></script>
+<script src="./lib-ocr.js?v=1"></script>
+<script src="./lib-pdfout.js?v=1"></script>
+<script src="./app.js?v=11"></script>
 <script src="./install-app.js?v=1" data-app="ملفي" data-accent="var(--green,#1E4B3D)" data-accent-ink="#ffffff" data-hook="#installBtn"></script>
 <script src="./migrate-banner.js?v=1" defer></script>
 </body>

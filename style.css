@@ -543,3 +543,25 @@ input[type="number"] { text-align: center; font-weight: 700; }
 .wa-note.show { display: block; }
 
 .cmp-res button.dl-btn { color: var(--green); font-weight: 800; }
+
+/* ===== تدوير الصفحات ===== */
+.page-rot {
+  position: absolute; bottom: 4px; inset-inline-end: 4px;
+  width: 21px; height: 21px; border: 0; border-radius: 999px;
+  background: rgba(30,75,61,.84); color: #fff;
+  font-size: 12px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ===== اقرا النص (OCR) ===== */
+#ocrResult {
+  width: 100%; min-height: 168px; margin-top: 9px;
+  font-family: var(--font-ui); font-size: 14px; line-height: 1.95;
+  border: 1px solid var(--line); border-radius: var(--radius-xs);
+  padding: 11px 12px; background: #fff; color: var(--ink); resize: vertical;
+}
+#ocrResult:focus { border-color: var(--green-line); background: var(--card); }
+.ocr-tools { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.ocr-find { flex: 1; min-width: 0; }
+.ocr-count { font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; direction: ltr; }
+#ocrOut .actions { margin-top: 9px; }
