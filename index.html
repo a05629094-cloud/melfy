@@ -49,6 +49,19 @@
 .cmp-item .ci-res { color: var(--green); font-weight: 700; }
 .cmp-item .ci-res.bad { color: var(--muted); }
 .cmp-item button { border: 0; background: transparent; color: var(--green); font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer; padding: 4px 0 0; text-decoration: underline; }
+.viewer-ov { position: fixed; inset: 0; background: #12222B; z-index: 1100; display: flex; flex-direction: column; }
+.viewer { display: flex; flex-direction: column; height: 100%; }
+.v-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px calc(6px); color: #EAF2EC; }
+.v-close { border: 0; background: rgba(255,255,255,.12); color: #fff; width: 30px; height: 30px; border-radius: 999px; font-size: 14px; cursor: pointer; }
+.v-name { flex: 1; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-count { font-size: 12.5px; color: #B9C8C0; font-variant-numeric: tabular-nums; }
+.v-stage { flex: 1; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; touch-action: none; background: #0E1B17; }
+.v-zoom { transition: transform .05s linear; will-change: transform; }
+.v-zoom canvas { display: block; background: #fff; border-radius: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.v-nav { display: flex; gap: 8px; padding: 8px 12px; }
+.v-btn { flex: 1; border: 0; border-radius: 12px; padding: 11px 6px; font-family: inherit; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.12); color: #EAF2EC; cursor: pointer; }
+.v-tools { display: flex; gap: 7px; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); overflow-x: auto; }
+.v-chip { border: 1px solid rgba(245,196,149,.5); background: rgba(245,196,149,.14); color: #F5C495; border-radius: 999px; padding: 8px 13px; font-family: inherit; font-size: 12.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -88,7 +101,8 @@
       <button class="link-btn" id="clearPdfs">مسح ملفات PDF</button>
     </div>
     <div class="pages" id="pdfPages"></div>
-    <button class="btn-ghost" id="cmpAllBtn" style="width:100%;margin-top:10px">⚡ اضغط كل الملفات مرة واحدة</button>
+    <button class="btn-ghost" id="viewBtn" style="width:100%;margin-top:10px">👁 افتح الملف في العارض</button>
+    <button class="btn-ghost" id="cmpAllBtn" style="width:100%;margin-top:8px">⚡ اضغط كل الملفات مرة واحدة</button>
     <div class="cmp-list" id="cmpList" hidden></div>
     <p class="card-hint" style="margin:8px 0 0">دوس على ✕ على أي صفحة تشيلها من الملف النهائي.</p>
   </div>
@@ -264,6 +278,7 @@
 <script src="./lib-pdfedit.js?v=1"></script>
 <script src="./lib-scan.js?v=1"></script>
 <script src="./lib-sign.js?v=1"></script>
-<script src="./app.js?v=8"></script>
+<script src="./lib-viewer.js?v=1"></script>
+<script src="./app.js?v=9"></script>
 </body>
 </html>
