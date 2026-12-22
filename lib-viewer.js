@@ -21,7 +21,7 @@
           <div class="v-name"></div>
           <div class="v-count"><span id="vPage">1</span> / ${total}</div>
         </div>
-        <div class="v-stage" id="vStage"><div class="v-zoom" id="vZoom"><canvas id="vCanvas"></canvas></div></div>
+        <div class="v-stage" id="vStage"><div class="v-zoom" id="vZoom"><canvas id="vCanvas" dir="ltr" style="direction:ltr"></canvas></div></div>
         <div class="v-nav">
           <button type="button" class="v-btn" id="vPrev">→ السابق</button>
           <button type="button" class="v-btn" id="vZoomBtn">تكبير</button>
@@ -36,6 +36,10 @@
     const wrap = ov.querySelector('#vZoom');
     const cv = ov.querySelector('#vCanvas');
     const ctx = cv.getContext('2d');
+    /* مهم: كانفس الرسم لازم يكون LTR مهما كان اتجاه الصفحة، وإلا pdf.js
+       بيرسم نص PDF العربي بترتيب معكوس وحروف مقطّعة (مشكلة العربي المقلوب) */
+    cv.style.direction = 'ltr';
+    ctx.direction = 'ltr';
 
     function applyTransform() {
       wrap.style.transform = `translate(${tx}px, ${ty}px) scale(${zoom})`;
@@ -63,6 +67,8 @@
         cv.height = Math.round(vp.height);
         cv.style.width = stageW + 'px';
         cv.style.height = Math.round((stageW * base.height) / base.width) + 'px';
+        cv.style.direction = 'ltr';
+        ctx.direction = 'ltr';
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, cv.width, cv.height);
         await p.render({ canvasContext: ctx, viewport: vp }).promise;

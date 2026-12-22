@@ -655,6 +655,8 @@
             const cv = document.createElement('canvas');
             cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
             const c = cv.getContext('2d');
+            cv.style.direction = 'ltr';
+            c.direction = 'ltr';
             c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
             await p.render({ canvasContext: c, viewport: vp }).promise;
             const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.92));
@@ -786,6 +788,8 @@
       cv.width = Math.round(vp.width);
       cv.height = Math.round(vp.height);
       const ctx = cv.getContext('2d');
+      cv.style.direction = 'ltr';
+      ctx.direction = 'ltr';
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, cv.width, cv.height);
       await page.render({ canvasContext: ctx, viewport: vp }).promise;

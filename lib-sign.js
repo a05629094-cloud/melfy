@@ -184,6 +184,8 @@
       cv.style.width = Math.round(base.width * sc) + 'px';
       cv.style.height = Math.round(base.height * sc) + 'px';
       const c = cv.getContext('2d');
+      cv.style.direction = 'ltr';
+      c.direction = 'ltr';
       c.fillStyle = '#fff';
       c.fillRect(0, 0, cv.width, cv.height);
       await page.render({ canvasContext: c, viewport: vp }).promise;

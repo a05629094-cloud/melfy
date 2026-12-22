@@ -565,3 +565,8 @@ input[type="number"] { text-align: center; font-weight: 700; }
 .ocr-find { flex: 1; min-width: 0; }
 .ocr-count { font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; direction: ltr; }
 #ocrOut .actions { margin-top: 9px; }
+
+/* كانفس الرسم لازم يفضل LTR مهما كان اتجاه الصفحة (مشكلة العربي المقلوب في PDF) */
+canvas {
+  direction: ltr;
+}

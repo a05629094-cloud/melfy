@@ -57,7 +57,10 @@
       const cv = document.createElement('canvas');
       cv.width = Math.round(vp.width);
       cv.height = Math.round(vp.height);
-      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      cv.style.direction = 'ltr';
+      const tctx = cv.getContext('2d');
+      tctx.direction = 'ltr';
+      await page.render({ canvasContext: tctx, viewport: vp }).promise;
       return cv.toDataURL('image/jpeg', 0.82);
     } catch (e) {
       return null;
