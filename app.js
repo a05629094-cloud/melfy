@@ -352,6 +352,51 @@
     $('fileChips').hidden = items.length === 0;
   }
 
+  /* سحب الصفحات لترتيبها */
+  function makePageDraggable(grid, doc) {
+    let dragEl = null, startX = 0, startY = 0, moved = false;
+    grid.addEventListener('pointerdown', (e) => {
+      const cell = e.target.closest('.page-cell');
+      if (!cell || e.target.closest('.page-x')) return;
+      dragEl = cell;
+      moved = false;
+      startX = e.clientX; startY = e.clientY;
+      try { cell.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    grid.addEventListener('pointermove', (e) => {
+      if (!dragEl) return;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return;
+      moved = true;
+      e.preventDefault();
+      dragEl.classList.add('dragging');
+      dragEl.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.04)';
+      dragEl.style.zIndex = 20;
+    });
+    const finish = (e) => {
+      if (!dragEl) return;
+      const el = dragEl;
+      dragEl = null;
+      el.style.transform = '';
+      el.style.zIndex = '';
+      el.classList.remove('dragging');
+      if (!moved) return;
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const target = under && under.closest ? under.closest('.page-cell') : null;
+      if (!target || target === el) return;
+      const from = Number(el.dataset.pos);
+      const to = Number(target.dataset.pos);
+      if (isNaN(from) || isNaN(to) || from === to) return;
+      const seq = doc.order.slice();
+      const [movedItem] = seq.splice(from, 1);
+      seq.splice(to, 0, movedItem);
+      doc.order = seq;
+      renderPdfs();
+    };
+    grid.addEventListener('pointerup', finish);
+    grid.addEventListener('pointercancel', finish);
+  }
+
   /* ---------- صفحات PDF ---------- */
   async function renderPdfs() {
     const block = $('pdfBlock');
@@ -373,12 +418,17 @@
       const g = document.createElement('div');
       g.className = 'pages';
       const limit = Math.min(d.count, 120);
-      for (let i = 0; i < limit; i++) {
+      if (!d.order) d.order = Array.from({ length: d.count }, (_, k) => k);
+      const seq = d.order.slice(0, limit);
+      for (let pos = 0; pos < seq.length; pos++) {
+        const i = seq[pos];
         const cell = document.createElement('div');
         cell.className = 'page-cell' + (d.deleted.has(i) ? ' del' : '');
+        cell.dataset.idx = String(i);
+        cell.dataset.pos = String(pos);
         const num = document.createElement('span');
         num.className = 'page-num';
-        num.textContent = String(i + 1);
+        num.textContent = String(pos + 1);
         const img = document.createElement('img');
         img.alt = '';
         img.loading = 'lazy';
@@ -399,6 +449,7 @@
         cell.appendChild(x);
         g.appendChild(cell);
       }
+      makePageDraggable(g, d);
       if (d.count > limit) {
         const more = document.createElement('p');
         more.className = 'card-hint';
