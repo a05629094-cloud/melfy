@@ -860,6 +860,187 @@
     });
   })();
 
+  /* ---------- قفل الملف بكلمة سر ---------- */
+  (function wireLock() {
+    const btn = document.getElementById('lockBtn');
+    if (!btn) return;
+    const noteEl = document.getElementById('lockNote');
+    const p1 = document.getElementById('lockPass');
+    const p2 = document.getElementById('lockPass2');
+    const say = (msg, kind) => {
+      noteEl.className = 'note show ' + (kind || 'warn');
+      noteEl.textContent = msg;
+    };
+    btn.addEventListener('click', async () => {
+      if (btn.disabled) return;
+      if (!state.lastPdf) { say('حوّل ملف الأول، وبعدين اقفله.', 'err'); return; }
+      const pw = (p1.value || '').trim();
+      const pw2 = (p2.value || '').trim();
+      if (pw.length < 4) { say('كلمة السر لازم ٤ حروف على الأقل.', 'err'); return; }
+      if (pw !== pw2) { say('كلمتين السر مش زي بعض.', 'err'); return; }
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = 'بقفل…';
+      try {
+        const bytes = new Uint8Array(await state.lastPdf.arrayBuffer());
+        const out = await SPDF.lockPdf(bytes, pw, pw);
+        const blob = new Blob([out], { type: 'application/pdf' });
+        state.lastPdf = blob;
+        state.origPdf = blob;
+        state.origName = state.lastName.replace(/\.pdf$/i, '') + '-مقفول.pdf';
+        state.lastName = state.origName;
+        $('resultName').textContent = state.lastName;
+        $('resultMeta').textContent =
+          (state.lastPages ? state.lastPages + ' صفحة · ' : '') + SPDF.fmtSize(blob.size) + ' · محمي بكلمة سر';
+        p1.value = '';
+        p2.value = '';
+        say('الملف بقى مقفول بكلمة السر. حمّله من «حمّل الملف» — هيتفتح بالكلمة دي بس، ومفيش استرجاع لو نسيتها.', 'ok');
+        if (navigator.vibrate) { try { navigator.vibrate(25); } catch (e) {} }
+      } catch (e) {
+        say(e.message || 'مش قادر أقفل الملف ده.', 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    });
+  })();
+
+  /* ---------- تقسيم الملف ---------- */
+  (function wireSplit() {
+    const btn = document.getElementById('splitBtn');
+    if (!btn) return;
+    let mode = 'every';
+    const seg = document.getElementById('segSplit');
+    const nEl = document.getElementById('splitN');
+    const lbl = document.getElementById('splitNLbl');
+    const res = document.getElementById('splitRes');
+    const noteEl = document.getElementById('splitNote');
+    const prog = document.getElementById('sprogress');
+    const bar = document.getElementById('sbar');
+    const ptxt = document.getElementById('sprogressText');
+    const say = (msg, kind) => { noteEl.className = 'note show ' + (kind || 'warn'); noteEl.textContent = msg; };
+
+    if (seg) {
+      seg.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b || !b.dataset.v) return;
+        mode = b.dataset.v;
+        Array.from(seg.querySelectorAll('button')).forEach((x) =>
+          x.setAttribute('aria-pressed', String(x.dataset.v === mode)));
+        if (lbl) lbl.textContent = mode === 'parts' ? 'عدد الأجزاء' : 'عدد الصفحات في كل جزء';
+        nEl.value = mode === 'parts' ? '2' : '10';
+      });
+    }
+
+    btn.addEventListener('click', async () => {
+      if (btn.disabled) return;
+      if (!state.lastPdf) { say('حوّل ملف الأول، وبعدين قسّمه.', 'err'); return; }
+      const n = parseInt(nEl.value, 10);
+      if (!n || n < 1) { say('اكتب رقم أكبر من صفر.', 'err'); return; }
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = 'بقسّم…';
+      noteEl.className = 'note warn';
+      noteEl.textContent = '';
+      res.className = 'cmp-res';
+      res.innerHTML = '';
+      prog.classList.add('show');
+      bar.style.width = '0%';
+      ptxt.textContent = 'بقسّم الملف…';
+      try {
+        const bytes = new Uint8Array(await state.lastPdf.arrayBuffer());
+        const r = await SPDF.splitPdf(bytes, mode, n, (p) => {
+          bar.style.width = Math.round(p * 100) + '%';
+          ptxt.textContent = 'بقسّم الملف… ' + Math.round(p * 100) + '%';
+        });
+        prog.classList.remove('show');
+        const baseName = (state.lastName || 'melfy').replace(/\.pdf$/i, '');
+        const parts = r.parts.map((p) => ({
+          name: 'melfy-part-' + p.index + '.pdf',
+          bytes: p.bytes,
+          index: p.index,
+          from: p.from,
+          to: p.to,
+          pages: p.pages
+        }));
+        const zip = SPDF.zipFiles(parts.map((p) => ({ name: p.name, bytes: p.bytes })));
+        const zipBlob = new Blob([zip], { type: 'application/zip' });
+        const zipName = baseName + '-مقسّم.zip';
+
+        res.className = 'cmp-res show';
+        res.innerHTML = '';
+        const line = document.createElement('div');
+        line.innerHTML =
+          'الملف <b>' + r.total + '</b> صفحة → بقى <b>' + parts.length + '</b> ' +
+          (parts.length === 1 ? 'جزء' : 'أجزاء') + ' · حجم الأجزاء كلها <b>' + SPDF.fmtSize(zipBlob.size) + '</b>';
+        res.appendChild(line);
+
+        const zipBtn = document.createElement('button');
+        zipBtn.type = 'button';
+        zipBtn.className = 'dl-btn';
+        zipBtn.textContent = 'حمّل كل الأجزاء (ZIP)';
+        zipBtn.onclick = () => SPDF.downloadBlob(zipBlob, zipName);
+        res.appendChild(zipBtn);
+
+        const list = document.createElement('div');
+        list.className = 'cmp-list';
+        parts.forEach((p) => {
+          const row = document.createElement('div');
+          row.className = 'cmp-item';
+          const nm = document.createElement('div');
+          nm.className = 'ci-name';
+          nm.textContent = 'جزء ' + p.index + ' — صفحة ' + p.from + ' لـ ' + p.to;
+          const sz = document.createElement('div');
+          sz.className = 'ci-res';
+          sz.textContent = p.pages + ' صفحة · ' + SPDF.fmtSize(p.bytes.length);
+          const dl = document.createElement('button');
+          dl.type = 'button';
+          dl.textContent = 'حمّل الجزء';
+          dl.onclick = () => SPDF.downloadBlob(new Blob([p.bytes], { type: 'application/pdf' }), p.name);
+          row.appendChild(nm);
+          row.appendChild(sz);
+          row.appendChild(dl);
+          list.appendChild(row);
+        });
+        res.appendChild(list);
+        if (parts.length === 1) say('الملف كله جزء واحد بالرقم ده — جرّب رقم أصغر.', 'warn');
+        if (navigator.vibrate) { try { navigator.vibrate(25); } catch (e) {} }
+      } catch (e) {
+        prog.classList.remove('show');
+        say(e.message || 'مش قادر أقسّم الملف ده.', 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = old;
+      }
+    });
+  })();
+
+  /* ---------- إرسال على واتساب ---------- */
+  (function wireWhatsApp() {
+    const btn = document.getElementById('waBtn');
+    if (!btn) return;
+    const noteEl = document.getElementById('waNote');
+    btn.addEventListener('click', async () => {
+      if (btn.disabled || !state.lastPdf) return;
+      btn.disabled = true;
+      noteEl.className = 'note wa-note';
+      noteEl.textContent = '';
+      try {
+        const r = await SPDF.sendToWhatsApp(state.lastPdf, state.lastName, 'ملف من «ملفي»: ' + state.lastName);
+        if (r.method === 'fallback') {
+          noteEl.className = 'note wa-note show warn';
+          noteEl.textContent =
+            'المتصفح ده مش بيبعت الملفات لوحده، فالملف اتحمّل على تليفونك وفتحنا واتساب — ارفق الملف من «الملفات» في الشات.';
+        }
+      } catch (e) {
+        noteEl.className = 'note wa-note show err';
+        noteEl.textContent = e.message || 'مش قادر أفتح واتساب.';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  })();
+
   /* ---------- التنزيل والمشاركة ---------- */
   $('downloadBtn').addEventListener('click', () => {
     if (!state.lastPdf) return;

@@ -1,5 +1,5 @@
 /* ملفي — service worker (offline first + استقبال المشاركة) */
-const CACHE = 'melfy-v10';
+const CACHE = 'melfy-v11';
 const SHARE_CACHE = 'melfy-share-v1';
 const ASSETS = [
   './',
@@ -24,7 +24,10 @@ const ASSETS = [
   './favicon-32.png',
   './pdf.min.js',
   './pdf.worker.min.js',
-  './pdf-lib.min.js'
+  './pdf-lib.min.js',
+  './fflate.min.js',
+  './lib-pdftools.js',
+  './logo.png'
 ];
 
 self.addEventListener('install', (e) => {

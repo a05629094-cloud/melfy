@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="144x144" href="/melfy/icon-144.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/melfy/icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/melfy/apple-touch-icon.png">
-<link rel="stylesheet" href="./style.css?v=2">
+<link rel="stylesheet" href="./style.css?v=3">
 <style>
 .cmp { margin-top: 13px; border-top: 1px solid var(--line); padding-top: 12px; }
 .cmp-title { font-size: 14px; font-weight: 800; margin-bottom: 3px; }
@@ -67,7 +67,7 @@
 <body>
 
 <header class="app-head">
-  <img class="brand-mark" src="./icon-192.png" alt="ملفي">
+  <img class="brand-logo" src="./logo.png" alt="علي أحمد" width="40" height="40">
   <div class="brand-text">
     <h1 class="brand-title">ملفي</h1>
     <p class="brand-sub">صور · نص · وورد · PDF · صفحات ويب</p>
@@ -242,6 +242,8 @@
     <button class="btn-main" id="downloadBtn">حمّل الملف</button>
     <button class="btn-ghost" id="shareBtn">شارك</button>
   </div>
+  <button class="btn-wa" id="waBtn" type="button"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M17.5 14.4c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.5-.6c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.2-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.2.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.8.5-.1 1.6-.7 1.9-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg> ابعت الملف على واتساب</button>
+  <div class="note wa-note" id="waNote"></div>
   <div class="actions" style="margin-top:8px;grid-template-columns:1fr">
     <button class="btn-ghost" id="signBtn">✍️ وقّع على الصفحة</button>
   </div>
@@ -261,6 +263,35 @@
     <div class="cmp-res" id="cmpRes"></div>
     <div class="note warn" id="cnote"></div>
   </div>
+
+  <div class="cmp" id="lockBox">
+    <div class="cmp-title">🔒 اقفل الملف بكلمة سر</div>
+    <p class="cmp-hint">الملف هيتقفل بكلمة سر AES-256، ومحدش يفتحه غير اللي معاه الكلمة. الكلمة مش بتتحفظ في أي مكان ومفيش استرجاع — لو نسيتها مش هتقدر تفتح الملف.</p>
+    <label class="fld" for="lockPass">كلمة السر</label>
+    <input type="password" id="lockPass" placeholder="على الأقل ٤ حروف" autocomplete="new-password" dir="ltr">
+    <label class="fld" for="lockPass2" style="margin-top:8px">تأكيد كلمة السر</label>
+    <input type="password" id="lockPass2" placeholder="اكتبها تاني" autocomplete="new-password" dir="ltr">
+    <button class="btn-ghost" id="lockBtn" style="width:100%;margin-top:10px">اقفل الملف</button>
+    <div class="note warn" id="lockNote"></div>
+  </div>
+
+  <div class="cmp" id="splitBox">
+    <div class="cmp-title">✂️ قسّم الملف لملفات أصغر</div>
+    <p class="cmp-hint">مفيد لو الملف كبير ومش راضي يتبعت على واتساب أو يترفع على Classroom. التقسيم بيحصل على جهازك، وبتحمّل الأجزاء كلها في ملف ZIP واحد.</p>
+    <div class="seg c2" id="segSplit">
+      <button data-v="every" aria-pressed="true">كل كام صفحة</button>
+      <button data-v="parts" aria-pressed="false">عدد الأجزاء</button>
+    </div>
+    <label class="fld" for="splitN" id="splitNLbl" style="margin-top:9px">عدد الصفحات في كل جزء</label>
+    <input type="number" id="splitN" value="10" min="1" step="1" inputmode="numeric" dir="ltr">
+    <button class="btn-ghost" id="splitBtn" style="width:100%;margin-top:10px">قسّم الملف</button>
+    <div class="progress" id="sprogress">
+      <div class="bar"><i id="sbar"></i></div>
+      <div class="progress-t" id="sprogressText">بقسّم الملف…</div>
+    </div>
+    <div class="cmp-res" id="splitRes"></div>
+    <div class="note warn" id="splitNote"></div>
+  </div>
 </section>
 
 <footer class="app-foot">
@@ -269,7 +300,8 @@
 </footer>
 
 <script src="./pdf.min.js?v=1"></script>
-<script src="./pdf-lib.min.js?v=1"></script>
+<script src="./pdf-lib.min.js?v=2"></script>
+<script src="./fflate.min.js?v=1"></script>
 <script src="./lib-pdf.js?v=2"></script>
 <script src="./lib-docx.js?v=2"></script>
 <script src="./lib-pptx.js?v=1"></script>
@@ -279,7 +311,8 @@
 <script src="./lib-scan.js?v=1"></script>
 <script src="./lib-sign.js?v=1"></script>
 <script src="./lib-viewer.js?v=1"></script>
-<script src="./app.js?v=9"></script>
+<script src="./lib-pdftools.js?v=1"></script>
+<script src="./app.js?v=10"></script>
 <script src="./migrate-banner.js?v=1" defer></script>
 </body>
 </html>
