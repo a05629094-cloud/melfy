@@ -257,6 +257,8 @@
           const doc = await SPDF.loadPdf(f);
           state.pdfs.push(doc);
           await renderPdfs();
+          const fn = document.getElementById('fileNote');
+          if (fn) { fn.className = 'note show warn'; fn.textContent = 'اتفتح: ' + f.name + ' — ' + doc.count + ' صفحة. اضغط على أي صفحة تفتحها في العارض.'; }
         } else if (ext === 'docx') {
           const r = await SPDF.parseDocx(f);
           if (!r.blocks.length) throw new Error('الملف مفيهوش نص أقدر أحوّله.');
@@ -447,6 +449,10 @@
         cell.appendChild(img);
         cell.appendChild(num);
         cell.appendChild(x);
+        cell.addEventListener('click', (ev) => {
+          if (ev.target.closest('.page-x')) return;
+          openViewerFor(d, i + 1).catch(() => {});
+        });
         g.appendChild(cell);
       }
       makePageDraggable(g, d);
@@ -579,6 +585,87 @@
     $('barFill').style.width = Math.round(p * 100) + '%';
     if (text) $('progressText').textContent = text;
   }
+
+  /* ---------- عارض PDF ---------- */
+  async function openViewerFor(doc, startPage) {
+    const tools = {
+      onSign: async () => {
+        try {
+          const single = await SPDF.mergePdfs([doc]);
+          const pages = doc.order ? doc.order.filter((i) => !doc.deleted.has(i)).length : doc.count - doc.deleted.size;
+          const blob = new Blob([single], { type: 'application/pdf' });
+          await SPDF.openSigner(blob, pages, async (signed, pageNo) => {
+            const nd = await SPDF.loadPdf(new File([signed], (doc.name || 'ملف').replace(/\.pdf$/i, '') + '-موقّع.pdf', { type: 'application/pdf' }));
+            state.pdfs.push(nd);
+            await renderPdfs(); renderChips(); updateSettingsVisibility();
+            note('fileNote', 'اتحط التوقيع على صفحة ' + pageNo + ' واتضاف ملف جديد موقّع.', 'warn');
+          });
+        } catch (e) {
+          note('fileNote', e.message || 'مش قادر أفتح التوقيع.', 'err');
+        }
+      },
+      onReorder: () => {
+        document.querySelector('.viewer-ov')?.remove();
+        document.getElementById('pdfBlock').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
+      onCompress: async () => {
+        try {
+          note('fileNote', 'بضغط الملف…', 'warn');
+          const single = await SPDF.mergePdfs([doc]);
+          const before = single.length;
+          const r = await compressPdfBytes(single, state.compLevel, null);
+          const after = r.bytes.length;
+          if (after >= before) {
+            note('fileNote', 'الملف ده مش بيقبل ضغط أكتر — ' + SPDF.fmtSize(before), 'warn');
+          } else {
+            const blob = new Blob([r.bytes], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = (doc.name || 'file').replace(/\.pdf$/i, '') + '-مضغوط.pdf';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 8000);
+            note('fileNote', 'كان ' + SPDF.fmtSize(before) + ' → بقى ' + SPDF.fmtSize(after) + ' — نزّل النسخة المضغوطة.', 'warn');
+          }
+        } catch (e) {
+          note('fileNote', e.message || 'مش قادر أضغط الملف.', 'err');
+        }
+      },
+      onImages: async () => {
+        try {
+          note('fileNote', 'بحوّل الصفحات لصور…', 'warn');
+          const pdf = doc.pdfjsDoc || await window.pdfjsLib.getDocument({ data: doc.bytes.slice(0) }).promise;
+          const out = [];
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const p = await pdf.getPage(i);
+            const base = p.getViewport({ scale: 1 });
+            const vp = p.getViewport({ scale: 1500 / base.width });
+            const cv = document.createElement('canvas');
+            cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+            const c = cv.getContext('2d');
+            c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+            await p.render({ canvasContext: c, viewport: vp }).promise;
+            const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.92));
+            out.push(new File([blob], (doc.name || 'page').replace(/\.pdf$/i, '') + '-' + i + '.jpg', { type: 'image/jpeg' }));
+          }
+          state.files = state.files.concat(out);
+          renderThumbs(); renderChips();
+          document.querySelector('.viewer-ov')?.remove();
+          setMode('images');
+          note('imgNote', 'اتحوّلت ' + out.length + ' صفحة لصور واتضافت هنا — تقدر تحمّلها أو تعمل منها PDF تاني.', 'warn');
+        } catch (e) {
+          note('fileNote', e.message || 'مش قادر أحوّل الصفحات لصور.', 'err');
+        }
+      }
+    };
+    await SPDF.openViewer(doc, startPage, tools);
+  }
+
+  document.getElementById('viewBtn').addEventListener('click', async () => {
+    if (!state.pdfs.length) { note('fileNote', 'اختار ملف PDF الأول.', 'err'); return; }
+    try { await openViewerFor(state.pdfs[0], 1); }
+    catch (e) { note('fileNote', e.message || 'مش قادر أفتح العارض.', 'err'); }
+  });
 
   /* ---------- ضغط كذا ملف PDF مرة واحدة ---------- */
   (function wireBatchCompress() {
