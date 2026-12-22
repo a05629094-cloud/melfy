@@ -69,8 +69,13 @@
     let added = 0;
     for (const d of docs) {
       const src = await PDFDocument.load(d.bytes.slice(0), { ignoreEncryption: true });
+      const order = d.order && d.order.length ? d.order : null;
       const keep = [];
-      for (let i = 0; i < d.count; i++) if (!d.deleted.has(i)) keep.push(i);
+      if (order) {
+        for (const idx of order) if (!d.deleted.has(idx)) keep.push(idx);
+      } else {
+        for (let i = 0; i < d.count; i++) if (!d.deleted.has(i)) keep.push(i);
+      }
       if (!keep.length) continue;
       const copied = await out.copyPages(src, keep);
       copied.forEach((p) => { out.addPage(p); added++; });
