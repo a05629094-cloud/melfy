@@ -26,6 +26,23 @@
 .cam-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .cam-row .btn-ghost { font-size: 13px; padding: 10px 6px; }
 .thumb .scan-badge { position: absolute; bottom: 4px; inset-inline-start: 4px; background: rgba(30,75,61,.86); color: #fff; font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 999px; }
+.sign-ov { position: fixed; inset: 0; background: rgba(18,34,43,.55); z-index: 1000; display: flex; align-items: flex-end; justify-content: center; padding: 0; }
+.sign-box { background: var(--card); width: 100%; max-width: 560px; border-radius: 22px 22px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); max-height: 94vh; overflow: auto; }
+.sign-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 15px; }
+.sign-x { border: 0; background: var(--bg-soft); width: 30px; height: 30px; border-radius: 999px; font-size: 14px; color: var(--ink); cursor: pointer; }
+.sign-stage { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-height: 120px; margin-bottom: 10px; }
+.sign-stage.loading { opacity: .5; }
+.sign-page-canvas { display: block; width: 100%; height: auto; }
+.sign-img { position: absolute; cursor: move; touch-action: none; }
+.sign-pad-wrap { background: #fff; border: 1.5px dashed var(--green-line); border-radius: 12px; padding: 6px; margin-bottom: 8px; }
+.sign-pad-wrap canvas { width: 100%; height: 190px; display: block; touch-action: none; }
+.sign-hint { text-align: center; font-size: 11.5px; color: var(--muted); padding: 2px 0 4px; }
+.sign-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.sign-row .btn-main, .sign-row .btn-ghost { flex: 1; padding: 11px; font-size: 14px; border-radius: 12px; }
+.sign-page { font-size: 12.5px; color: var(--muted); min-width: 56px; text-align: center; }
+.sign-size { margin: 4px 0 8px; }
+.sign-size label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.sign-size input { width: 100%; }
 </style>
 </head>
 <body>
@@ -203,6 +220,9 @@
     <button class="btn-main" id="downloadBtn">حمّل الملف</button>
     <button class="btn-ghost" id="shareBtn">شارك</button>
   </div>
+  <div class="actions" style="margin-top:8px;grid-template-columns:1fr">
+    <button class="btn-ghost" id="signBtn">✍️ وقّع على الصفحة</button>
+  </div>
   <div class="cmp" id="cmpBox">
     <div class="cmp-title">تصغير حجم الملف</div>
     <p class="cmp-hint">بيصغّر الملف عشان يتبعت على واتساب أو يترفع على Google Classroom. الصفحات بتتعاد كصور، فالنص مش هيفضل قابل للتحديد.</p>
@@ -235,6 +255,7 @@
 <script src="./lib-web.js?v=2"></script>
 <script src="./lib-pdfedit.js?v=1"></script>
 <script src="./lib-scan.js?v=1"></script>
-<script src="./app.js?v=5"></script>
+<script src="./lib-sign.js?v=1"></script>
+<script src="./app.js?v=6"></script>
 </body>
 </html>
