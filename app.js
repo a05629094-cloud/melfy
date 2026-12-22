@@ -529,6 +529,67 @@
     if (text) $('progressText').textContent = text;
   }
 
+  /* ---------- ضغط كذا ملف PDF مرة واحدة ---------- */
+  (function wireBatchCompress() {
+    const btn = document.getElementById('cmpAllBtn');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      if (!state.pdfs.length) return;
+      const list = document.getElementById('cmpList');
+      list.hidden = false;
+      list.innerHTML = '';
+      btn.disabled = true;
+      const oldText = btn.textContent;
+      for (const d of state.pdfs) {
+        btn.textContent = 'بضغط ' + d.name + '…';
+        const row = document.createElement('div');
+        row.className = 'cmp-item';
+        const nm = document.createElement('div');
+        nm.className = 'ci-name';
+        nm.textContent = d.name;
+        const res = document.createElement('div');
+        res.className = 'ci-res';
+        res.textContent = 'بضغط…';
+        row.appendChild(nm);
+        row.appendChild(res);
+        list.appendChild(row);
+        try {
+          const single = await SPDF.mergePdfs([d]);
+          const before = single.length;
+          const r = await compressPdfBytes(single, state.compLevel, null);
+          const after = r.bytes.length;
+          if (after >= before) {
+            res.className = 'ci-res bad';
+            res.textContent = 'مش بيقبل ضغط أكتر — ' + SPDF.fmtSize(before);
+          } else {
+            const saved = Math.round((1 - after / before) * 100);
+            res.textContent = 'كان ' + SPDF.fmtSize(before) + ' → بقى ' + SPDF.fmtSize(after) + ' — وفّرت ' + saved + '%';
+            const dl = document.createElement('button');
+            dl.type = 'button';
+            dl.textContent = 'حمّل النسخة المضغوطة';
+            dl.onclick = () => {
+              const blob = new Blob([r.bytes], { type: 'application/pdf' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = (d.name || 'file').replace(/\.pdf$/i, '') + '-مضغوط.pdf';
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 8000);
+            };
+            row.appendChild(dl);
+          }
+        } catch (e) {
+          res.className = 'ci-res bad';
+          res.textContent = e.message || 'مش قادر أضغط الملف ده.';
+        }
+      }
+      btn.disabled = false;
+      btn.textContent = oldText;
+    });
+  })();
+
   /* ---------- التوقيع ---------- */
   (function wireSign() {
     const btn = document.getElementById('signBtn');
