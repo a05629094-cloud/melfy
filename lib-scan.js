@@ -54,40 +54,38 @@
     return bg;
   }
 
-  /* كشف ميل الصفحة عبر تباين مسقط الصفوف */
+  /* كشف ميل الصفحة: نلفّ الإحداثيات ونشوف أنهي زاوية بتجمّع الحبر في سطور حادة */
   function detectSkew(g, W, H, maxDeg) {
-    const step = Math.max(2, Math.round(W / 260));
+    const step = Math.max(2, Math.round(W / 300));
     const pts = [];
     for (let y = 0; y < H; y += step) {
       for (let x = 0; x < W; x += step) {
-        if (g[y * W + x] < 128) pts.push(x, y);
+        if (g[y * W + x] < 150) pts.push(x, y);
       }
     }
-    if (pts.length < 200) return 0;
+    if (pts.length < 400) return 0;
     const score = (deg) => {
       const r = (deg * Math.PI) / 180, s = Math.sin(r), c = Math.cos(r);
       const bins = new Float32Array(Math.ceil(H + W) + 2);
       for (let i = 0; i < pts.length; i += 2) {
-        const x = pts[i], y = pts[i + 1];
-        const yy = Math.round(y * c - x * s) + W;
+        const yy = Math.round(pts[i + 1] * c - pts[i] * s) + W;
         if (yy >= 0 && yy < bins.length) bins[yy]++;
       }
-      let m = 0;
-      for (let i = 0; i < bins.length; i++) m += bins[i];
-      m /= bins.length;
-      let v = 0;
-      for (let i = 0; i < bins.length; i++) { const d = bins[i] - m; v += d * d; }
-      return v;
+      let mx = 0;
+      for (let i = 0; i < bins.length; i++) if (bins[i] > mx) mx = bins[i];
+      return mx;
     };
     let best = 0, bestScore = -1;
-    for (let d = -maxDeg; d <= maxDeg; d += 2) {
-      const s = score(d);
-      if (s > bestScore) { bestScore = s; best = d; }
+    for (let d = -maxDeg; d <= maxDeg; d += 1) {
+      const sc = score(d);
+      if (sc > bestScore) { bestScore = sc; best = d; }
     }
     for (let d = best - 1; d <= best + 1; d += 0.5) {
-      const s = score(d);
-      if (s > bestScore) { bestScore = s; best = d; }
+      const sc = score(d);
+      if (sc > bestScore) { bestScore = sc; best = d; }
     }
+    // لو الفرق مش واضح، منعملش دوران
+    if (score(best) < score(0) * 1.15) return 0;
     return best;
   }
 
