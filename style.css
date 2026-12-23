@@ -625,3 +625,35 @@ canvas {
 .qs-x{border:0;background:var(--surface-2);border-radius:999px;width:30px;height:30px;font-size:14px;cursor:pointer}
 .qs-img{display:block;max-width:100%;height:auto;border-radius:10px}
 .qs-pre{margin:0;font-family:inherit;font-size:13.5px;line-height:1.8;white-space:pre-wrap;color:var(--ink)}
+
+/* ===== رف الملفات + الدرج ===== */
+.shelf-wrap{margin:6px 0 10px}
+.shelf-svg{width:100%;height:auto;display:block;margin-bottom:6px}
+.shelf-back{fill:var(--surface-2);opacity:.55}
+.shelf-board{fill:#b08c58}
+html[data-theme="dark"] .shelf-board{fill:#7a5f3a}
+.shelf-empty{font-size:13px;color:var(--muted);padding:14px 12px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+.spine{transition:transform .28s ease,opacity .28s ease}
+.spine.new{animation:spine-in .5s ease both}
+@keyframes spine-in{from{transform:translateY(-16px);opacity:0}to{transform:translateY(0);opacity:1}}
+.drawer-wrap{position:relative;margin:4px 0 12px;cursor:pointer;border-radius:14px}
+.drawer-wrap:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.drawer-svg{width:100%;height:auto;display:block}
+.dw-case{fill:var(--surface-2)}
+.dw-face{fill:#8a6b3f;transition:transform .3s ease}
+.dw-handle{fill:#fffdf7;opacity:.85}
+.dw-f{fill:#2f7d4f;opacity:.25;transition:opacity .3s ease,transform .3s ease}
+.dw-f2{fill:#3a6ea5}.dw-f3{fill:#a2622f}.dw-f4{fill:#6b4f9e}
+.dw-front{transition:transform .32s cubic-bezier(.3,.8,.4,1);transform-box:fill-box;transform-origin:center bottom}
+.drawer-wrap.open .dw-front{transform:translateY(26px) scaleY(.55)}
+.drawer-wrap.landed .dw-front{animation:drawer-pull .8s ease both}
+@keyframes drawer-pull{0%{transform:translateY(0)}45%{transform:translateY(30px) scaleY(.5)}100%{transform:translateY(26px) scaleY(.55)}}
+.drawer-count{position:absolute;inset-inline-end:14px;top:8px;font-size:12px;font-weight:700;color:var(--muted)}
+html[data-theme="dark"] .dw-face{fill:#6b5330}
+html[data-theme="dark"] .dw-handle{fill:#0c1813;opacity:.5}
+@media (prefers-reduced-motion:reduce){
+  .spine,.dw-front,.dw-f{transition:none}
+  .spine.new,.drawer-wrap.landed .dw-front{animation:none}
+}
+.shelf-wrap.dim{opacity:.35;pointer-events:none;transition:opacity .25s ease}
+@media (prefers-reduced-motion:reduce){ .shelf-wrap.dim{transition:none} }

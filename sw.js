@@ -1,5 +1,5 @@
 /* ملفي — service worker (offline first + استقبال المشاركة) */
-const CACHE = 'melfy-v23';
+const CACHE = 'melfy-v24';
 const SHARE_CACHE = 'melfy-share-v1';
 const ASSETS = [
   './guides.html', './about.html', './faq.html', './contact.html', './privacy.html', './pages.css', './guide-photos-to-pdf.html', './guide-merge-pdf.html', './guide-compress-pdf.html',

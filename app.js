@@ -252,6 +252,7 @@
       try {
         if (/^image\//.test(f.type) || IMG_EXT.includes(ext)) {
           state.files.push(f);
+          if (window.MF_shelfRefresh) window.MF_shelfRefresh();
         } else if (ext === 'pdf' || f.type === 'application/pdf') {
           note('fileNote', 'بفتح ملف PDF…', 'warn');
           const doc = await SPDF.loadPdf(f);
@@ -259,6 +260,7 @@
           state.docBlocks = null; state.docName = ''; state.docKind = '';
           state.pdfs.push(doc);
           await renderPdfs();
+          if (window.MF_shelfRefresh) window.MF_shelfRefresh();
           const fn = document.getElementById('fileNote');
           if (fn) { fn.className = 'note show warn'; fn.textContent = 'اتفتح: ' + f.name + ' — ' + doc.count + ' صفحة. اضغط على أي صفحة تفتحها في العارض.'; }
         } else if (ext === 'docx') {
@@ -1469,6 +1471,77 @@
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', () => setTimeout(refresh, 400));
     });
+  })();
+
+
+  /* ================= رف الملفات + الدرج ================= */
+  (function wireShelfDrawer() {
+    const shelf = document.getElementById('shelfWrap');
+    const drawer = document.getElementById('drawerWrap');
+    const dCount = document.getElementById('drawerCount');
+    if (!shelf || !drawer) return;
+    const COLORS = ['#2f7d4f', '#3a6ea5', '#a2622f', '#6b4f9e', '#2f8f86', '#9e4f6b', '#5b7a2f', '#8a6b3f'];
+    const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+    function items() {
+      const out = [];
+      state.pdfs.forEach((d) => out.push({ name: d.name, kind: 'pdf', pages: d.count }));
+      state.files.forEach((f) => out.push({ name: f.name, kind: 'img' }));
+      if (state.docName) out.push({ name: state.docName, kind: 'doc' });
+      return out;
+    }
+
+    function spineSvg(list, offset, total) {
+      const PER = 6, W = 300, H = 96;
+      let g = '';
+      list.forEach((it, i) => {
+        const h = 52 + ((i + offset) % 3) * 9;
+        const w = 34;
+        const x = 12 + i * 47;
+        const y = 78 - h;
+        const fill = COLORS[(i + offset) % COLORS.length];
+        const label = it.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 18);
+        g += '<g class="spine' + (offset + i === total - 1 ? ' new' : '') + '">' +
+          '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" fill="' + fill + '"/>' +
+          '<rect x="' + (x + 3) + '" y="' + (y + 6) + '" width="' + (w - 6) + '" height="2" rx="1" fill="#fff" opacity=".35"/>' +
+          '<text x="' + (x + w / 2) + '" y="' + (y + h - 8) + '" transform="rotate(-90 ' + (x + w / 2) + ' ' + (y + h - 8) + ')"' +
+          ' text-anchor="start" font-size="10" fill="#fffdf7" opacity=".95">' + esc(label) + '</text>' +
+          '</g>';
+      });
+      return '<svg class="shelf-svg" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' +
+        '<rect class="shelf-board" x="0" y="78" width="' + W + '" height="8" rx="3"/>' +
+        '<rect class="shelf-back" x="0" y="8" width="' + W + '" height="70" rx="6"/>' +
+        g + '</svg>';
+    }
+
+    function render() {
+      const list = items();
+      const PER = 6;
+      const rows = [];
+      for (let i = 0; i < list.length; i += PER) rows.push(list.slice(i, i + PER));
+      shelf.innerHTML = rows.length
+        ? rows.map((r, i) => spineSvg(r, i * PER, list.length)).join('')
+        : '<div class="shelf-empty">الرف فاضي — أول ملف تفتحه هيقف هنا.</div>';
+      shelf.classList.toggle('has', list.length > 0);
+      if (dCount) dCount.textContent = list.length ? list.length + ' ملف في الدرج' : 'الدرج فاضي';
+      const shown = Math.min(4, list.length);
+      drawer.querySelectorAll('.dw-f').forEach((el, i) => { el.style.opacity = i < shown ? 1 : 0.25; });
+      drawer.classList.toggle('has', list.length > 0);
+    }
+
+    function openDrawer(force) {
+      const open = typeof force === 'boolean' ? force : !drawer.classList.contains('open');
+      drawer.classList.toggle('open', open);
+      shelf.classList.toggle('dim', open);
+      drawer.setAttribute('aria-expanded', open ? 'true' : 'false');
+      drawer.setAttribute('aria-label', open ? 'الدرج مفتوح — اضغط تقفله' : 'درج الملفات — اضغط تفتحه');
+      if (open) { drawer.classList.add('landed'); setTimeout(() => drawer.classList.remove('landed'), 900); }
+    }
+    drawer.addEventListener('click', () => openDrawer());
+    drawer.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDrawer(); } });
+
+    render();
+    window.MF_shelfRefresh = render;
   })();
 
 })();
