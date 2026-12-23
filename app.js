@@ -1460,3 +1460,22 @@
     if (go(d)) { e.preventDefault(); }
   }, true);
 })();
+
+/* ===== رجّع الفوكس لأول عنصر في الشاشة الجديدة (ريموت/كيبورد) ===== */
+(function(){
+  function firstFocusable(root){
+    return root.querySelector('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"]),input:not([disabled]),select,textarea,.rc,.chip');
+  }
+  function restore(){
+    var a = document.activeElement;
+    if (a && a !== document.body && document.body.contains(a)) return;
+    var v = document.querySelector('.view.on') || document.querySelector('.panel:not([hidden])') || document.querySelector('main');
+    if (!v) return;
+    var el = firstFocusable(v);
+    if (el) el.focus({preventScroll:true});
+  }
+  var targets = document.querySelectorAll('.view, .panel');
+  if (!targets.length) return;
+  var mo = new MutationObserver(function(){ setTimeout(restore, 60); });
+  targets.forEach(function(t){ mo.observe(t, {attributes:true, attributeFilter:['class','hidden']}); });
+})();
