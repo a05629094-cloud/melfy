@@ -1395,6 +1395,82 @@
   renderThumbs();
   renderChips();
   setMode('file');
+  /* ================= دوّر في ملفاتك + معاينة سريعة (بدون تحميل) ================= */
+  (function wireFileSearch() {
+    const input = document.getElementById('fileSearch');
+    const box = document.getElementById('fileSearchList');
+    if (!input || !box) return;
+    const norm = (s) => (s || '').toString()
+      .replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ').trim().toLowerCase();
+
+    function entries() {
+      const out = [];
+      state.pdfs.forEach((d) => out.push({ kind: 'pdf', name: d.name, ref: d, meta: d.count + ' صفحة' }));
+      state.files.forEach((f) => out.push({ kind: 'img', name: f.name, ref: f, meta: 'صورة' }));
+      if (state.docName && state.docBlocks) out.push({ kind: 'doc', name: state.docName, ref: null, meta: 'ملف نصي' });
+      return out;
+    }
+    function icon(kind) { return kind === 'pdf' ? '📄' : kind === 'img' ? '🖼️' : '📝'; }
+
+    function preview(it) {
+      if (it.kind === 'pdf') { openViewerFor(it.ref, 1).catch(() => note('fileNote', 'مش قادر أفتح المعاينة.', 'err')); return; }
+      if (it.kind === 'img') {
+        const url = URL.createObjectURL(it.ref);
+        const ov = document.createElement('div');
+        ov.className = 'qs-ov';
+        ov.innerHTML = '<div class="qs-box"><div class="qs-head"><b>' + it.name.replace(/</g, '&lt;') + '</b>' +
+          '<button class="qs-x" aria-label="إغلاق">✕</button></div><img class="qs-img" alt=""></div>';
+        ov.querySelector('img').src = url;
+        const close = () => { URL.revokeObjectURL(url); ov.remove(); };
+        ov.querySelector('.qs-x').addEventListener('click', close);
+        ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+        document.body.appendChild(ov);
+        return;
+      }
+      const txt = (state.docBlocks || []).slice(0, 12).map((b) => (b.text || '')).join('\n').slice(0, 600);
+      const ov = document.createElement('div');
+      ov.className = 'qs-ov';
+      ov.innerHTML = '<div class="qs-box"><div class="qs-head"><b>' + (state.docName || '').replace(/</g, '&lt;') + '</b>' +
+        '<button class="qs-x" aria-label="إغلاق">✕</button></div><pre class="qs-pre"></pre></div>';
+      ov.querySelector('.qs-pre').textContent = txt || 'مفيش نص للمعاينة.';
+      ov.querySelector('.qs-x').addEventListener('click', () => ov.remove());
+      ov.addEventListener('click', (e) => { if (e.target === ov) ov.remove(); });
+      document.body.appendChild(ov);
+    }
+
+    function render() {
+      const q = norm(input.value);
+      box.innerHTML = '';
+      if (!q) { box.hidden = true; return; }
+      const hits = entries().filter((e) => norm(e.name).indexOf(q) >= 0);
+      box.hidden = false;
+      if (!hits.length) {
+        box.innerHTML = '<div class="qs-empty">مفيش ملف بالاسم ده. الملفات اللي فتحتها في الجلسة دي بس هي اللي بتظهر هنا.</div>';
+        return;
+      }
+      hits.forEach((it) => {
+        const row = document.createElement('button');
+        row.className = 'qs-row';
+        row.type = 'button';
+        row.innerHTML = '<span class="qs-ico">' + icon(it.kind) + '</span>' +
+          '<span class="qs-nm">' + it.name.replace(/</g, '&lt;') + '</span>' +
+          '<span class="qs-mt">' + it.meta + '</span>' +
+          '<span class="qs-go">معاينة</span>';
+        row.addEventListener('click', () => preview(it));
+        box.appendChild(row);
+      });
+    }
+
+    input.addEventListener('input', render);
+    input.addEventListener('focus', render);
+    const refresh = () => { if (input.value) render(); };
+    ['fileInput', 'imgInput'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', () => setTimeout(refresh, 400));
+    });
+  })();
+
 })();
 
 /* ===== تنقل بالأسهم (ريموت التلفزيون / كيبورد) ===== */

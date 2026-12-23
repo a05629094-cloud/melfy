@@ -603,3 +603,25 @@ canvas {
 :focus-visible{outline:3px solid #B8862B;outline-offset:3px;border-radius:12px}
 .tab:focus-visible,.btn-main:focus-visible,.btn-ghost:focus-visible,.btn:focus-visible,.seg button:focus-visible,.card:focus-visible{
   outline:3px solid #B8862B;outline-offset:3px}
+
+/* دوّر في ملفاتك + معاينة سريعة */
+.qs-wrap{margin:12px 0 10px}
+.qs-input{width:100%;font-family:inherit;font-size:15px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.qs-input:focus{outline:2px solid var(--green);outline-offset:1px}
+.qs-list{margin-top:8px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.qs-row{display:flex;align-items:center;gap:8px;width:100%;padding:11px 12px;border:0;border-bottom:1px solid var(--line);
+  background:none;font-family:inherit;font-size:14px;color:var(--ink);text-align:start;cursor:pointer;min-height:46px}
+.qs-row:last-child{border-bottom:0}
+.qs-row:active{background:var(--surface-2)}
+.qs-ico{font-size:16px}
+.qs-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.qs-mt{font-size:12px;color:var(--muted);white-space:nowrap}
+.qs-go{font-size:12.5px;font-weight:800;color:var(--green);white-space:nowrap}
+.qs-empty{padding:12px;font-size:13px;color:var(--muted);line-height:1.6}
+.qs-ov{position:fixed;inset:0;background:rgba(10,25,18,.72);z-index:1200;display:flex;align-items:center;justify-content:center;padding:16px}
+.qs-box{background:var(--surface);border-radius:16px;max-width:92vw;max-height:88vh;overflow:auto;padding:14px;width:100%}
+.qs-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px}
+.qs-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qs-x{border:0;background:var(--surface-2);border-radius:999px;width:30px;height:30px;font-size:14px;cursor:pointer}
+.qs-img{display:block;max-width:100%;height:auto;border-radius:10px}
+.qs-pre{margin:0;font-family:inherit;font-size:13.5px;line-height:1.8;white-space:pre-wrap;color:var(--ink)}
