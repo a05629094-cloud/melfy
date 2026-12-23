@@ -1396,3 +1396,67 @@
   renderChips();
   setMode('file');
 })();
+
+/* ===== تنقل بالأسهم (ريموت التلفزيون / كيبورد) ===== */
+(function(){
+  if (window.__spatialNav) return; window.__spatialNav = true;
+  var SEL = 'a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"]),input:not([disabled]),select,textarea,.rc[tabindex],.chip,.pgroup-btn,.card[tabindex]';
+  function visible(el){
+    var r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) return false;
+    var st = getComputedStyle(el);
+    if (st.visibility === 'hidden' || st.display === 'none' || st.opacity === '0') return false;
+    return true;
+  }
+  function nodes(){
+    var all = Array.prototype.slice.call(document.querySelectorAll(SEL));
+    return all.filter(function(el){
+      if (!visible(el)) return false;
+      var p = el.closest('[hidden]'); if (p) return false;
+      return true;
+    });
+  }
+  function center(el){ var r = el.getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height/2, r:r}; }
+  function go(dir){
+    var cur = document.activeElement;
+    var list = nodes(); if (!list.length) return false;
+    if (!cur || cur === document.body || list.indexOf(cur) === -1){
+      list[0].focus(); list[0].scrollIntoView({block:'center'}); return true;
+    }
+    var c = center(cur), best = null, bestScore = Infinity;
+    for (var i=0;i<list.length;i++){
+      var el = list[i]; if (el === cur) continue;
+      var e = center(el), dx = e.x - c.x, dy = e.y - c.y;
+      var primary, secondary;
+      if (dir === 'left'){ if (dx > -6) continue; primary = -dx; secondary = Math.abs(dy); }
+      else if (dir === 'right'){ if (dx < 6) continue; primary = dx; secondary = Math.abs(dy); }
+      else if (dir === 'up'){ if (dy > -6) continue; primary = -dy; secondary = Math.abs(dx); }
+      else { if (dy < 6) continue; primary = dy; secondary = Math.abs(dx); }
+      var score = primary + secondary * 2.2;
+      if (score < bestScore){ bestScore = score; best = el; }
+    }
+    if (!best) return false;
+    best.focus({preventScroll:true});
+    best.scrollIntoView({block:'nearest', inline:'nearest'});
+    return true;
+  }
+  var lastMouse = 0;
+  ['mousemove','mousedown','touchstart','wheel'].forEach(function(ev){
+    window.addEventListener(ev, function(){ lastMouse = Date.now(); }, {passive:true, capture:true});
+  });
+  document.addEventListener('keydown', function(e){
+    if (Date.now() - lastMouse < 2500) return;
+    var onBody = !document.activeElement || document.activeElement === document.body;
+    if (onBody && window.innerWidth < 1600) return;
+    var k = e.key;
+    if (k === 'ArrowLeft') var d='left'; else if (k === 'ArrowRight') d='right';
+    else if (k === 'ArrowUp') d='up'; else if (k === 'ArrowDown') d='down'; else return;
+    var a = document.activeElement;
+    var tag = a && a.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'){
+      if ((a.type === 'text' || a.type === 'number' || a.type === 'search' || tag === 'TEXTAREA') &&
+          ((d==='left'||d==='right') && (a.selectionStart !== a.selectionEnd || (d==='left'?a.selectionStart>0:a.selectionStart<a.value.length)))) return;
+    }
+    if (go(d)) { e.preventDefault(); }
+  }, true);
+})();

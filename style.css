@@ -595,3 +595,61 @@ canvas {
 @media (prefers-reduced-motion:reduce){
   *{transition-duration:.01ms !important;animation:none !important}
 }
+
+/* ===================== تخطيط متجاوب: موبايل / تابلت / كمبيوتر ===================== */
+/* الأساس (320–767) زي ما هو بالظبط */
+
+@media (min-width:768px){
+  body{max-width:760px;padding:0 24px 40px}
+  .card{padding:20px}
+  .tabs{gap:8px}
+  .tab{font-size:13.5px;padding:10px 14px}
+  /* كروت الأدوات جنب بعض */
+  .panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  .panel > .card-title,.panel > .card-hint,.panel > .note,.panel > .progress,.panel > .actions,
+  .panel > .drop,.panel > .row2,.panel > .seg,.panel > .list,.panel > .empty{grid-column:1/-1}
+  .panel > .card{grid-column:auto}
+  .viewer{height:100dvh}
+  .v-stage{padding:10px}
+  .v-nav{padding:10px max(12px,calc((100% - 720px)/2))}
+}
+
+@media (min-width:1024px){
+  body{max-width:980px}
+  .panel{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .v-nav{padding:10px max(12px,calc((100% - 860px)/2))}
+}
+
+@media (min-width:1440px){
+  body{max-width:1120px}
+  .panel{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+@media (min-width:768px){
+  html,body{overflow-x:hidden}
+  .card,.panel,.row2{min-width:0}
+  .chip > span{max-width:none}
+  .v-zoom canvas{max-width:100%;max-height:calc(100dvh - 150px);height:auto}
+}
+
+/* ===================== شاشة تلفزيون: مسافة مشاهدة كبيرة + ريموت ===================== */
+@media (min-width:1600px){
+  body{max-width:1440px;font-size:19px;padding:0 clamp(24px,4vw,96px) 48px}
+  .card{padding:26px}
+  .card-title{font-size:20px}
+  .card-hint,.fld label,.note{font-size:15px}
+  .btn-main,.btn-ghost,.btn,.seg button{min-height:52px;font-size:16px}
+  .tab{font-size:16px;padding:14px 20px;min-height:56px}
+  .panel{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .v-nav{padding:12px max(16px,calc((100% - 1100px)/2))}
+  .v-btn{font-size:16px;padding:16px 10px}
+  .v-name{font-size:16px}
+}
+@media (min-width:2400px){
+  body{max-width:1800px;font-size:21px}
+  .panel{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+:focus-visible{outline:3px solid #B8862B;outline-offset:3px;border-radius:12px}
+.tab:focus-visible,.btn-main:focus-visible,.btn-ghost:focus-visible,.btn:focus-visible,.seg button:focus-visible,.card:focus-visible{
+  outline:3px solid #B8862B;outline-offset:3px;box-shadow:0 0 0 6px rgba(184,134,43,.25)}
+@media (min-width:1600px){ :focus-visible{outline-width:4px} }

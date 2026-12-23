@@ -61,12 +61,15 @@
         const p = await pdf.getPage(page);
         const base = p.getViewport({ scale: 1 });
         const stageW = Math.max(240, stage.clientWidth || 340);
+        const stageH = Math.max(240, stage.clientHeight || 480);
         const dpr = Math.min(2.5, window.devicePixelRatio || 1);
-        const vp = p.getViewport({ scale: (stageW / base.width) * dpr });
+        // لازم الصفحة تدخل في العرض والطول مع بعض (تابلت / موبايل بالعرض)
+        const fit = Math.min(stageW / base.width, stageH / base.height);
+        const vp = p.getViewport({ scale: fit * dpr });
         cv.width = Math.round(vp.width);
         cv.height = Math.round(vp.height);
-        cv.style.width = stageW + 'px';
-        cv.style.height = Math.round((stageW * base.height) / base.width) + 'px';
+        cv.style.width = Math.round(base.width * fit) + 'px';
+        cv.style.height = Math.round(base.height * fit) + 'px';
         cv.style.direction = 'ltr';
         ctx.direction = 'ltr';
         ctx.fillStyle = '#fff';
