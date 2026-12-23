@@ -1492,25 +1492,25 @@
     }
 
     function spineSvg(list, offset, total) {
-      const PER = 6, W = 300, H = 96;
+      const W = 300, H = 84, BOARD = 66;
       let g = '';
       list.forEach((it, i) => {
-        const h = 52 + ((i + offset) % 3) * 9;
-        const w = 34;
-        const x = 12 + i * 47;
-        const y = 78 - h;
+        const h = 52 + ((i + offset) % 3) * 6;
+        const w = 36;
+        const x = 14 + i * 46;
+        const y = BOARD - h;
         const fill = COLORS[(i + offset) % COLORS.length];
-        const label = it.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 18);
+        const label = it.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 16);
         g += '<g class="spine' + (offset + i === total - 1 ? ' new' : '') + '">' +
           '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" fill="' + fill + '"/>' +
-          '<rect x="' + (x + 3) + '" y="' + (y + 6) + '" width="' + (w - 6) + '" height="2" rx="1" fill="#fff" opacity=".35"/>' +
-          '<text x="' + (x + w / 2) + '" y="' + (y + h - 8) + '" transform="rotate(-90 ' + (x + w / 2) + ' ' + (y + h - 8) + ')"' +
-          ' text-anchor="start" font-size="10" fill="#fffdf7" opacity=".95">' + esc(label) + '</text>' +
+          '<rect x="' + (x + 3) + '" y="' + (y + 5) + '" width="' + (w - 6) + '" height="2" rx="1" fill="#fff" opacity=".4"/>' +
+          '<text x="' + (x + w / 2 + 4) + '" y="' + (y + h - 6) + '" transform="rotate(-90 ' + (x + w / 2 + 4) + ' ' + (y + h - 6) + ')"' +
+          ' text-anchor="start" font-size="11" fill="#fffdf7">' + esc(label) + '</text>' +
           '</g>';
       });
       return '<svg class="shelf-svg" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' +
-        '<rect class="shelf-board" x="0" y="78" width="' + W + '" height="8" rx="3"/>' +
-        '<rect class="shelf-back" x="0" y="8" width="' + W + '" height="70" rx="6"/>' +
+        '<rect class="shelf-back" x="4" y="10" width="' + (W - 8) + '" height="56" rx="6"/>' +
+        '<rect class="shelf-board" x="0" y="' + BOARD + '" width="' + W + '" height="7" rx="3"/>' +
         g + '</svg>';
     }
 
