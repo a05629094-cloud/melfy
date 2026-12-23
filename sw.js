@@ -2,7 +2,6 @@
 const CACHE = 'melfy-v22';
 const SHARE_CACHE = 'melfy-share-v1';
 const ASSETS = [
-  './guides.html', './about.html', './faq.html', './contact.html', './privacy.html', './pages.css', './guide-photos-to-pdf.html', './guide-merge-pdf.html', './guide-compress-pdf.html',
   './',
   './index.html',
   './style.css',
