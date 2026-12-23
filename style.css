@@ -570,3 +570,28 @@ input[type="number"] { text-align: center; font-weight: 700; }
 canvas {
   direction: ltr;
 }
+
+/* ================= تلميع الواجهة (ديسمبر ٢٠٢٦) ================= */
+:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:8px}
+.btn-main,.btn-ghost,.btn-wa,.tab,.seg button,.v-btn,.v-chip{transition:transform .12s ease,background .16s ease,border-color .16s ease,box-shadow .18s ease}
+.btn-main:active,.btn-ghost:active,.btn-wa:active{transform:scale(.98)}
+.seg button:active,.tab:active,.v-btn:active{transform:scale(.97)}
+.tab{min-height:44px}
+.card{padding:18px;transition:box-shadow .2s ease,border-color .2s ease}
+@media (hover:hover){
+  .card:hover{box-shadow:0 12px 30px rgba(31,58,47,.09)}
+}
+.result.show{animation:resultIn .26s ease-out both}
+@keyframes resultIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.progress .bar i{transition:width .28s ease}
+.card-hint{line-height:1.65}
+.note{border-radius:14px;line-height:1.7}
+.card-title{line-height:1.45}
+.actions{gap:10px}
+@media (max-width:340px){
+  .card{padding:14px}
+  .card-title{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition-duration:.01ms !important;animation:none !important}
+}
