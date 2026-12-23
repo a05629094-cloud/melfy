@@ -255,6 +255,8 @@
         } else if (ext === 'pdf' || f.type === 'application/pdf') {
           note('fileNote', 'بفتح ملف PDF…', 'warn');
           const doc = await SPDF.loadPdf(f);
+          // ملف PDF جديد بياخد الأولوية: نمسح أي محتوى نصي قديم عشان التحويل ما يطلعش الملف القديم
+          state.docBlocks = null; state.docName = ''; state.docKind = '';
           state.pdfs.push(doc);
           await renderPdfs();
           const fn = document.getElementById('fileNote');
