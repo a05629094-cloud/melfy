@@ -1463,19 +1463,31 @@
 
 /* ===== رجّع الفوكس لأول عنصر في الشاشة الجديدة (ريموت/كيبورد) ===== */
 (function(){
+  function activeView(){
+    return document.querySelector('.view.on') || document.querySelector('.panel:not([hidden])') || document.querySelector('main');
+  }
   function firstFocusable(root){
     return root.querySelector('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"]),input:not([disabled]),select,textarea,.rc,.chip');
   }
   function restore(){
+    var v = activeView(); if (!v) return;
     var a = document.activeElement;
-    if (a && a !== document.body && document.body.contains(a)) return;
-    var v = document.querySelector('.view.on') || document.querySelector('.panel:not([hidden])') || document.querySelector('main');
-    if (!v) return;
+    var inside = a && a !== document.body && v.contains(a) && a.offsetParent !== null;
+    if (inside) return;
     var el = firstFocusable(v);
     if (el) el.focus({preventScroll:true});
   }
+  document.addEventListener('focusout', function(){
+    setTimeout(function(){
+      var v = activeView(); if (!v) return;
+      var a = document.activeElement;
+      if (a && a !== document.body && v.contains(a) && a.offsetParent !== null) return;
+      var el = firstFocusable(v);
+      if (el) el.focus({preventScroll:true});
+    }, 80);
+  }, true);
   var targets = document.querySelectorAll('.view, .panel');
   if (!targets.length) return;
-  var mo = new MutationObserver(function(){ setTimeout(restore, 60); });
+  var mo = new MutationObserver(function(){ setTimeout(restore, 70); });
   targets.forEach(function(t){ mo.observe(t, {attributes:true, attributeFilter:['class','hidden']}); });
 })();
